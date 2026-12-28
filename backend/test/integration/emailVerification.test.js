@@ -300,6 +300,26 @@ describe("emails", { skip: skipWithoutDatabase }, () => {
             return sent;
         };
 
+        it("keeps the reset email running on Vercel after the response", async (t) => {
+            const { email } = await createClient().register();
+            const context = Symbol.for("@vercel/request-context");
+            const previous = globalThis[context];
+            const pending = [];
+            globalThis[context] = {
+                get: () => ({ waitUntil: (promise) => pending.push(promise) }),
+            };
+            t.after(() => {
+                if (previous === undefined) delete globalThis[context];
+                else globalThis[context] = previous;
+            });
+
+            const response = await requestReset(email);
+            assert.equal(response.status, 200);
+            assert.equal(pending.length, 1);
+            await pending[0];
+            assert.match(emailsTo(email).at(-1).subject, /Reset your/);
+        });
+
         it("emails a link that sets a new password and signs every device out", async () => {
             const client = createClient();
             const account = await client.register();

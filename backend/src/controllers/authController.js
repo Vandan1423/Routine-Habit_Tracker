@@ -4,6 +4,7 @@ import User, { PRIVATE_USER_FIELDS } from "../models/User.js";
 import PushSubscription from "../models/PushSubscription.js";
 import Connection from "../models/Connection.js";
 import ExpressError from "../utils/ExpressError.js";
+import { waitUntil } from "@vercel/functions";
 import sendEmail from "../utils/sendEmail.js";
 import eraseAccount from "../utils/eraseAccount.js";
 import {
@@ -54,6 +55,16 @@ const startEmailVerification = (user) => {
             url: `${process.env.CLIENT_URL}/verify-email/${token.raw}`,
         }),
     };
+};
+
+// Keep delivery alive after the response on Vercel. Waiting in the handler would
+// make the response slower for registered addresses and reveal who has an account.
+const sendBackgroundEmail = (email, label) => {
+    waitUntil(
+        sendEmail(email).catch((error) =>
+            console.error(label, error.message),
+        ),
+    );
 };
 
 // Built per request, so it doesn't rely on .env already being loaded when this module is imported
@@ -246,10 +257,7 @@ export const loginUser = async (req, res, next) => {
                     const confirmation = startEmailVerification(user);
                     await user.save({ validateBeforeSave: false });
 
-                    // Not awaited, so this answer arrives as fast as a wrong password does
-                    sendEmail(confirmation).catch((error) =>
-                        console.error("Confirmation email failed:", error.message),
-                    );
+                    sendBackgroundEmail(confirmation, "Confirmation email failed:");
                 }
 
                 return res.status(400).json({ message: "Invalid credentials" });
@@ -629,10 +637,7 @@ export const resendVerification = async (req, res, next) => {
             const confirmation = startEmailVerification(user);
             await user.save({ validateBeforeSave: false });
 
-            // Not awaited, so the answer doesn't arrive later for an address that is waiting than for one that isn't
-            sendEmail(confirmation).catch((error) =>
-                console.error("Confirmation email failed:", error.message),
-            );
+            sendBackgroundEmail(confirmation, "Confirmation email failed:");
         }
 
         res.status(200).json({
@@ -668,13 +673,9 @@ export const forgotPassword = async (req, res) => {
 
         const resetURL = `${process.env.CLIENT_URL}/reset-password/${token.raw}`;
 
-        // Not awaited, and a failure is only logged: the answer must be the same, and arrive
-        // just as fast, for an address that has an account as for one that doesn't
-        sendEmail({
-            to: user.email,
-            ...passwordResetEmail({ url: resetURL }),
-        }).catch((error) =>
-            console.error("Password reset email failed:", error.message),
+        sendBackgroundEmail(
+            { to: user.email, ...passwordResetEmail({ url: resetURL }) },
+            "Password reset email failed:",
         );
 
         res.status(200).json({
