@@ -148,3 +148,55 @@
         margin-top: var(--s-8);
     }
 }
+
+.detail, .monthView { margin-top: 20px; }
+
+.monthCard {
+    padding: clamp(10px, 3vw, 22px);
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--raised);
+}
+
+.monthCard .calendar { margin-top: 0; }
+.monthCard [data-day] { border-radius: 9px; }
+.monthCard [data-day][aria-current] { background: var(--fill); }
+
+.track {
+    display: block;
+    width: 100%;
+    height: 5px;
+    background: var(--fill-strong);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #398975;
+}
+
+.facts {
+    display: flex;
+    justify-content: space-around;
+    gap: 6px;
+    border-top: 1px solid var(--line);
+    margin-top: 10px;
+    padding-top: 14px;
+    text-align: center;
+    color: var(--ink-2);
+    font-size: var(--fs-caption);
+}
+
+.facts b { display: block; font-size: 1.2rem; color: var(--ink); }
+
+@container (min-width: 780px) {
+    .monthView {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        align-items: start;
+        gap: 20px;
+    }
+}

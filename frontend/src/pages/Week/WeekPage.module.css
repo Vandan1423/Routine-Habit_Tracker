@@ -534,3 +534,19 @@ thead .todayCol {
     padding: 0;
     border: none;
 }
+
+.page { margin-top: var(--s-5); }
+.page .title { font-size: 1.12rem; line-height: 1.4; }
+.page .header { align-items: center; gap: 10px; }
+.page .tools { gap: 6px; }
+.page .days { margin-top: 12px; }
+@media (max-width: 699.98px) {
+    .page .title { display: none; }
+    .page .nav { gap: 0; }
+}
+
+@container (max-width: 325px) {
+    .page .tools { gap: 4px; }
+    .page .tools > button { padding-inline: 9px; }
+    .page .tools > button svg { display: none; }
+}

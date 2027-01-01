@@ -272,7 +272,7 @@ export const notDeletedWords = (title) => `“${title}” wasn’t deleted.`;
 
 // ── Retiring to Archive, and bringing back ──
 
-export const retiredWords = (title) => `“${title}” retired to Archive`;
+export const retiredWords = (title) => `“${title}” moved to Archive`;
 
 // What the toast adds once it is retired: whether tonight still counts it as missed
 export const retiredDetail = ({ owed = 0 } = {}) =>
@@ -281,7 +281,7 @@ export const retiredDetail = ({ owed = 0 } = {}) =>
         : "Its history is kept there. Bring it back whenever you want it again.";
 
 export const broughtBackWords = (title) => `“${title}” is back in the plan`;
-export const notRetiredWords = (title) => `“${title}” wasn’t retired.`;
+export const notRetiredWords = (title) => `“${title}” wasn’t archived.`;
 export const notBroughtBackWords = (title) => `“${title}” didn’t come back.`;
 
 // ── Pausing ──

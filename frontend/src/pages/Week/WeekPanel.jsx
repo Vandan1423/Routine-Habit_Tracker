@@ -8,7 +8,6 @@ import WeekHours from "./WeekHours";
 import WeekReview from "./WeekReview";
 import WeekSomeday from "./WeekSomeday";
 import WeekTracker from "./WeekTracker";
-import Page from "../../components/shell/Page";
 import { TodoPlanDialog } from "../../components/todo";
 import {
     Button,
@@ -36,7 +35,7 @@ import { toast } from "../../lib/toast";
 import { leftOverWords, moveToTodayWords, movedToWords } from "../../lib/todoWords";
 import { firstDayOfWeek } from "../../lib/week";
 import { buildWeek, nextWeekDay, trackerRows, unfinishedIn, weekStartOf } from "../../lib/weekPlan";
-import { movedOnWords, NOTES_PLACEHOLDER, weekName, weekSummaryWords, weekTitle } from "../../lib/weekWords";
+import { movedOnWords, NOTES_PLACEHOLDER, weekName } from "../../lib/weekWords";
 import goalService from "../../services/goalService";
 import historyService from "../../services/historyService";
 import todoService from "../../services/todoService";
@@ -85,10 +84,10 @@ const WeekJump = ({ start, today, onPick }) => {
  * Week: a week planned, day by day. What each day is for (the to-dos planned for it, which earn no XP and
  * cost none), what the plan asks of it and how that went, the week's focus and notes, what has no day yet,
  * a tracker of every routine and habit, and a look back at how the week went. The address names the
- * week by its first day (/week/2026-10-11); /week is the week today is in.
+ * week by its first day. The Week tile returns to the current week.
  */
-const WeekPage = () => {
-    const { start: asked } = useParams();
+const WeekPanel = ({ summaries }) => {
+    const { when: asked } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
     const plan = usePlan();
@@ -118,9 +117,6 @@ const WeekPage = () => {
     // The last day of this week that has ended, if any has
     const ended = start <= yesterday ? (end < yesterday ? end : yesterday) : null;
 
-    const summaries = useFetched(ended ? `days:${account}:${start}:${ended}` : null, () =>
-        historyService.getDays(start, ended),
-    );
     const marked = useFetched(ended ? `marks:${account}:${start}:${ended}` : null, () =>
         historyService.getMarks(start, ended),
     );
@@ -188,17 +184,11 @@ const WeekPage = () => {
 
     const header = (
         <header className={styles.header}>
-            <div className={styles.text}>
-                <p className={styles.eyebrow}>
-                    {weekName(start, thisWeek)}
-                    {ready ? ` · ${weekSummaryWords(week)}` : ""}
-                </p>
-                <h1 className={styles.title}>{weekTitle(start)}</h1>
-            </div>
+            <h2 className={styles.title}>{weekName(start, thisWeek)}</h2>
             <div className={styles.tools}>
                 <div className={styles.nav}>
                     <IconButton icon="chevron-left" label="Previous week" onClick={() => goTo(addDays(start, -7))} />
-                    {start !== thisWeek && (
+                    {!isPhone && start !== thisWeek && (
                         <Button size="sm" onClick={() => navigate(WEEK_PATH)}>
                             This week
                         </Button>
@@ -220,27 +210,26 @@ const WeekPage = () => {
         </header>
     );
 
-    if (failed) {
+    if (failed || (ended && summaries.status === "error")) {
         return (
-            <Page>
-                <div className={styles.page}>
-                    {header}
-                    <ErrorState
-                        className={styles.state}
-                        title="The week didn’t load"
-                        onRetry={() => {
-                            plan.retry();
-                            todos.retry();
-                        }}
-                    />
-                </div>
-            </Page>
+            <div className={styles.page}>
+                {header}
+                <ErrorState
+                    className={styles.state}
+                    title="The week didn’t load"
+                    onRetry={() => {
+                        summaries.retry();
+                        plan.retry();
+                        todos.retry();
+                    }}
+                />
+            </div>
         );
     }
 
     if (!ready) {
         return (
-            <Page>
+            <>
                 <p className="visually-hidden" role="status">
                     Loading the week
                 </p>
@@ -255,7 +244,7 @@ const WeekPage = () => {
                         ))}
                     </div>
                 </div>
-            </Page>
+            </>
         );
     }
 
@@ -274,7 +263,7 @@ const WeekPage = () => {
     };
 
     return (
-        <Page>
+        <>
             <div className={styles.page}>
                 {header}
 
@@ -290,30 +279,6 @@ const WeekPage = () => {
                         </Button>
                     </div>
                 )}
-
-                <details className={styles.fold}>
-                    <summary>Focus and notes</summary>
-                    <div className={styles.top}>
-                        <WeekFocus
-                            focus={record.week.focus}
-                            goals={(goals.data?.goals ?? []).filter((goal) => !goal.reachedAt)}
-                            onSave={(focus) => record.save({ focus })}
-                            onAdd={(title) => record.addFocus(title, record.week.focus)}
-                        />
-                        <section className={styles.notes} aria-labelledby="week-notes">
-                            <h2 id="week-notes" className={styles.heading}>
-                                Notes
-                            </h2>
-                            <SavedText
-                                label={<span className="visually-hidden">Notes for the week</span>}
-                                placeholder={NOTES_PLACEHOLDER}
-                                rows={4}
-                                value={record.week.notes}
-                                onSave={(notes) => record.save({ notes })}
-                            />
-                        </section>
-                    </div>
-                </details>
 
                 <div className={styles.days}>
                     {view === "hours" ? (
@@ -342,19 +307,36 @@ const WeekPage = () => {
                     )}
                 </div>
 
-                <WeekSomeday
-                    todos={week.someday}
-                    {...carryProps}
-                    {...cardActions}
-                    onAdd={(title) => todos.addTodo(title)}
-                />
-
                 {rows.length > 0 && (
                     <details className={styles.fold}>
                         <summary>Habit and routine tracker</summary>
                         <WeekTracker rows={rows} days={week.days} />
                     </details>
                 )}
+
+                <details className={styles.fold}>
+                    <summary>Focus and notes</summary>
+                    <div className={styles.top}>
+                        <WeekFocus
+                            focus={record.week.focus}
+                            goals={(goals.data?.goals ?? []).filter((goal) => !goal.reachedAt)}
+                            onSave={(focus) => record.save({ focus })}
+                            onAdd={(title) => record.addFocus(title, record.week.focus)}
+                        />
+                        <section className={styles.notes} aria-labelledby="week-notes">
+                            <h2 id="week-notes" className={styles.heading}>
+                                Notes
+                            </h2>
+                            <SavedText
+                                label={<span className="visually-hidden">Notes for the week</span>}
+                                placeholder={NOTES_PLACEHOLDER}
+                                rows={4}
+                                value={record.week.notes}
+                                onSave={(notes) => record.save({ notes })}
+                            />
+                        </section>
+                    </div>
+                </details>
 
                 {week.when !== "ahead" && (
                     <details className={styles.fold}>
@@ -368,10 +350,19 @@ const WeekPage = () => {
                         />
                     </details>
                 )}
+                <details className={styles.fold}>
+                    <summary>Unscheduled to-dos · {week.someday.length}</summary>
+                    <WeekSomeday
+                        todos={week.someday}
+                        {...carryProps}
+                        {...cardActions}
+                        onAdd={(title) => todos.addTodo(title)}
+                    />
+                </details>
             </div>
             <TodoPlanDialog request={planning} onClose={() => setPlanning(null)} />
-        </Page>
+        </>
     );
 };
 
-export default WeekPage;
+export default WeekPanel;

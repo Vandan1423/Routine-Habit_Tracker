@@ -22,7 +22,7 @@ export const KEYS = {
     edit: "e",
     remove: "mod+backspace",
 
-    // On a day in History, and on a month of Expenses
+    // On a past day, and on a month of Expenses
     earlier: "arrowleft",
     later: "arrowright",
 };
@@ -58,7 +58,7 @@ export const shortcutGroups = (destinations = []) => [
         })),
     },
     {
-        title: "On Today, Plan, To-do and Expenses",
+        title: "On Dashboard, To-do and Expenses",
         items: [
             { keys: [KEYS.down, "arrowdown"], label: "Next item" },
             { keys: [KEYS.up, "arrowup"], label: "Previous item" },
@@ -66,12 +66,11 @@ export const shortcutGroups = (destinations = []) => [
             { keys: [KEYS.more], label: "One step more of a counted habit" },
             { keys: [KEYS.less], label: "One step less" },
             { keys: [KEYS.edit], label: "Edit, or reword a to-do" },
-            { keys: ["enter"], label: "Open its history, on Plan" },
-            { keys: [KEYS.remove], label: "Delete, on Plan, To-do and Expenses" },
+            { keys: [KEYS.remove], label: "Delete on To-do and Expenses" },
         ],
     },
     {
-        title: "On a day in History",
+        title: "On a past day",
         items: [
             { keys: [KEYS.earlier], label: "The day before" },
             { keys: [KEYS.later], label: "The day after" },

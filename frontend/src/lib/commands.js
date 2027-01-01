@@ -17,7 +17,7 @@ const GROUPS = [
     { id: "add", title: "Add" },
     { id: "complete", title: "Complete today", limit: 4 },
     { id: "todo", title: "Tick a to-do", queryOnly: true },
-    { id: "open", title: "Open in Plan", queryOnly: true },
+    { id: "open", title: "View history", queryOnly: true },
     { id: "look", title: "Appearance" },
     { id: "more", title: "More" },
 ];
@@ -165,7 +165,7 @@ export const buildCommands = ({
         detail: item.kind === "routine" ? "Routine" : "Habit",
         icon: "arrow-right",
         keywords: "open history plan edit",
-        action: { type: "go", path: `/plan/${item.kind}/${item.id}` },
+        action: { type: "go", path: `/today/${item.kind}/${item.id}` },
     }));
 
     const look = [

@@ -6,22 +6,31 @@
 
 .board {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    border-top: 1px solid var(--line-strong);
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 0 10px;
 }
 
 /* Room for all seven in a row */
-@container (min-width: 1000px) {
-    .board {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
+@container (min-width: 880px) {
+    .board { grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; }
+    .board .day { border-bottom: none; }
+    .board .today { border-radius: 12px; }
+    .board .number { font-size: 1.3rem; }
+    .board .weekday { font-size: var(--fs-caption); }
+    .board .dayName { gap: 2px; }
 }
+
+.day:last-child { border: none; }
+.standing { --accent: var(--data); }
 
 .day {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 14rem;
+    min-height: 9rem;
     padding: var(--s-3) var(--s-2) var(--s-4);
     border-bottom: 1px solid var(--line);
     border-inline-end: 1px solid var(--line);
@@ -98,13 +107,6 @@ a.standing {
 .cards {
     display: grid;
     gap: 2px;
-}
-
-.quiet {
-    padding: var(--s-2) var(--s-1);
-    color: var(--ink-3);
-    font-size: var(--fs-caption);
-    line-height: var(--lh-caption);
 }
 
 /* The line to write on, sized for a narrow column */
@@ -291,10 +293,7 @@ a.standing {
 }
 
 /* bp: phone. One day under another, as a list: the number beside the name, not over it */
-@media (max-width: 699.98px) {
-    .board {
-        grid-template-columns: minmax(0, 1fr);
-    }
+@container (max-width: 879.98px) {
 
     .day {
         min-height: 0;
@@ -316,9 +315,7 @@ a.standing {
     .dayName {
         justify-content: flex-start;
     }
-}
 
-@media (max-width: 699.98px) {
     .day { padding-block: 10px; }
     .dayHead {
         display: grid;
@@ -328,6 +325,5 @@ a.standing {
         gap: var(--s-2);
     }
     .dayHead .standing { margin-top: 0; --accent: var(--data); }
-    .day .quiet { display: none; }
     .tray { margin-top: var(--s-4); }
 }

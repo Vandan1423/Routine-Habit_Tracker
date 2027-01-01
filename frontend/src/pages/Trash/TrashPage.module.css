@@ -1,3 +1,9 @@
+.switcher {
+    display: grid;
+    width: 100%;
+    margin-block: var(--s-5);
+}
+
 /* The head of the screen, set like the head of a day so that it starts where Today and Plan do */
 .header {
     composes: header from "../../components/day/DayHeader.module.css";

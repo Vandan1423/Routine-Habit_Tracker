@@ -1,10 +1,12 @@
+import { useSearchParams } from "react-router-dom";
+import ArchiveList from "../Archive/ArchiveList";
 import { useState } from "react";
 import { AnimatePresence, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
 import { DayLayout } from "../../components/day";
 import Page from "../../components/shell/Page";
 import TrashDays from "../../components/trash/TrashDays";
-import { Button, ConfirmDialog, EmptyState, ErrorState, IconButton, Menu, Skeleton } from "../../components/ui";
+import { Button, ConfirmDialog, EmptyState, ErrorState, IconButton, Menu, SegmentedControl, Skeleton } from "../../components/ui";
 import useAuth from "../../hooks/useAuth";
 import useFetched from "../../hooks/useFetched";
 import useLastValue from "../../hooks/useLastValue";
@@ -113,7 +115,7 @@ const TrashSkeleton = () => (
  * as the account has chosen, counted from the moment it was deleted, and can be recovered exactly as it
  * was until then. A routine or a habit took the XP it had earned with it, and brings it back.
  */
-const TrashPage = () => {
+const DeletedList = () => {
     const { user, fetchGamificationStats } = useAuth();
     const plan = usePlan();
     const todos = useTodos();
@@ -203,7 +205,6 @@ const TrashPage = () => {
         <header className={styles.header}>
             <div className={styles.text}>
                 <p className={styles.eyebrow}>{status === "ready" ? trashWords(items.length, days) : " "}</p>
-                <h1 className={styles.title}>Trash</h1>
             </div>
             {items.length > 0 && (
                 <Button variant="danger" onClick={() => setEmptying(true)}>
@@ -225,51 +226,47 @@ const TrashPage = () => {
 
     if (status === "error") {
         return (
-            <Page>
-                <DayLayout>
-                    {header}
-                    <ErrorState className={styles.state} title="Trash didn’t load" onRetry={retry} />
-                </DayLayout>
-            </Page>
+            <>
+                {header}
+                <ErrorState className={styles.state} title="Trash didn’t load" onRetry={retry} />
+            </>
         );
     }
 
     return (
-        <Page>
-            <DayLayout>
-                {header}
-                {keep}
+        <>
+            {header}
+            {keep}
 
-                {status !== "ready" ? (
-                    <>
-                        <p className="visually-hidden" role="status">
-                            Loading Trash
-                        </p>
-                        <TrashSkeleton />
-                    </>
-                ) : items.length === 0 ? (
-                    <EmptyState className={styles.state} segments={0} title="Trash is empty">
-                        Routines, habits, to-dos, goals, expenses and subscriptions come here when you
-                        delete them, and can be recovered exactly as they were until their time runs out.
-                    </EmptyState>
-                ) : (
-                    <ul className={styles.rows}>
-                        <AnimatePresence initial={false}>
-                            {items.map((item) => (
-                                <TrashRow
-                                    key={keyOf(item)}
-                                    item={item}
-                                    words={words}
-                                    now={now}
-                                    busy={recovering.has(keyOf(item))}
-                                    onRecover={recover}
-                                    onErase={setErasing}
-                                />
-                            ))}
-                        </AnimatePresence>
-                    </ul>
-                )}
-            </DayLayout>
+            {status !== "ready" ? (
+                <>
+                    <p className="visually-hidden" role="status">
+                        Loading Trash
+                    </p>
+                    <TrashSkeleton />
+                </>
+            ) : items.length === 0 ? (
+                <EmptyState className={styles.state} segments={0} title="Trash is empty">
+                    Routines, habits, to-dos, goals, expenses and subscriptions come here when you
+                    delete them, and can be recovered exactly as they were until their time runs out.
+                </EmptyState>
+            ) : (
+                <ul className={styles.rows}>
+                    <AnimatePresence initial={false}>
+                        {items.map((item) => (
+                            <TrashRow
+                                key={keyOf(item)}
+                                item={item}
+                                words={words}
+                                now={now}
+                                busy={recovering.has(keyOf(item))}
+                                onRecover={recover}
+                                onErase={setErasing}
+                            />
+                        ))}
+                    </AnimatePresence>
+                </ul>
+            )}
 
             <ConfirmDialog
                 open={Boolean(erasing)}
@@ -291,6 +288,31 @@ const TrashPage = () => {
                 tone="danger"
                 onConfirm={empty}
             />
+        </>
+    );
+};
+
+const collections = [
+    { value: "trash", label: "Trash", icon: "trash" },
+    { value: "archive", label: "Archive", icon: "archive" },
+];
+
+const TrashPage = () => {
+    const [search, setSearch] = useSearchParams();
+    const archived = search.get("view") === "archive";
+    return (
+        <Page>
+            <DayLayout>
+                <h1 className={styles.title}>Trash &amp; Archive</h1>
+                <SegmentedControl
+                    className={styles.switcher}
+                    label="Collection"
+                    options={collections}
+                    value={archived ? "archive" : "trash"}
+                    onChange={(view) => setSearch(view === "archive" ? { view } : {}, { replace: true })}
+                />
+                {archived ? <ArchiveList /> : <DeletedList />}
+            </DayLayout>
         </Page>
     );
 };

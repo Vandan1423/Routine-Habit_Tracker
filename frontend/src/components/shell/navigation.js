@@ -1,32 +1,15 @@
 import {
-    ArchivePage,
     ExpensesPage,
     GoalsPage,
-    HistoryPage,
-    InsightsPage,
-    ItemPage,
-    PlanPage,
     SettingsPage,
     TodayPage,
     TodoPage,
     TrashPage,
-    WeekPage,
 } from "../../routes/pages";
 import { ARCHIVE_PATH, GOALS_PATH, TODO_PATH, TRASH_PATH, WEEK_PATH } from "../../lib/places";
 
-// Keep the individual paths for saved links, keyboard shortcuts and Jump to.
-// Each section is a single destination in the main navigation.
-export const DASHBOARD = [
-    { id: "today", label: "Today", path: "/today", icon: "today", key: "t", preload: TodayPage.preload },
-    {
-        id: "plan", label: "Plan", path: "/plan", icon: "plan", key: "p",
-        preload: () => { PlanPage.preload(); ItemPage.preload(); },
-    },
-    { id: "week", label: "Week", path: WEEK_PATH, icon: "calendar", key: "w", preload: WeekPage.preload },
-    { id: "insights", label: "Insights", path: "/insights", icon: "insights", key: "i", preload: InsightsPage.preload },
-    { id: "history", label: "History", path: "/history", icon: "history", key: "h", preload: HistoryPage.preload },
-    { id: "archive", label: "Archive", path: ARCHIVE_PATH, icon: "archive", key: "a", preload: ArchivePage.preload },
-];
+export const HOME_PATH = "/today";
+const dashboard = { id: "today", label: "Dashboard", path: HOME_PATH, icon: "dashboard", key: "t", preload: TodayPage.preload };
 
 export const TASKS = [
     { id: "goals", label: "Goals", path: GOALS_PATH, icon: "goal", key: "g", preload: GoalsPage.preload },
@@ -35,14 +18,14 @@ export const TASKS = [
 
 export const MORE = [
     { id: "profile", label: "Profile", path: "/profile", icon: "user", key: "u", preload: SettingsPage.preload },
-    { id: "trash", label: "Trash", path: TRASH_PATH, icon: "trash", key: "r", preload: TrashPage.preload },
+    { id: "trash", label: "Trash & Archive", path: TRASH_PATH, icon: "trash", key: "r", preload: TrashPage.preload },
     { id: "settings", label: "Settings", path: "/settings", icon: "settings", key: "s", preload: SettingsPage.preload },
 ];
 
 const expenses = { id: "expenses", label: "Expenses", path: "/expenses", icon: "expenses", key: "e", preload: ExpensesPage.preload };
-export const DESTINATIONS = [...DASHBOARD, expenses, ...TASKS, ...MORE];
+export const DESTINATIONS = [dashboard, expenses, ...TASKS, ...MORE];
 export const MAIN = [
-    { ...DASHBOARD[0], label: "Dashboard", icon: "dashboard", tabs: DASHBOARD },
+    dashboard,
     expenses,
     { ...TASKS[0], label: "Goals & To-do", tabs: TASKS },
 ];
@@ -50,8 +33,6 @@ export const mainFor = (pathname) => {
     const current = destinationFor(pathname);
     return MAIN.find((item) => item === current || item.tabs?.includes(current));
 };
-
-export const HOME_PATH = "/today";
 
 const isUnder = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 
@@ -85,11 +66,13 @@ export const needsSession = (pathname, signedIn) => {
 
 // The addresses from before the redesign, and where each one leads now
 export const OLD_PATHS = [
-    ["/dashboard", "/today"],
-    ["/routine", "/plan"],
-    ["/habits", "/plan"],
-    // The two halves Plan had while it was being rebuilt
-    ["/plan/routines", "/plan"],
-    ["/plan/habits", "/plan"],
-    ["/progress", "/insights"],
+    ["/dashboard", HOME_PATH],
+    ["/routine", HOME_PATH],
+    ["/habits", HOME_PATH],
+    ["/plan", HOME_PATH],
+    ["/plan/routines", HOME_PATH],
+    ["/plan/habits", HOME_PATH],
+    ["/progress", WEEK_PATH],
+    ["/insights", WEEK_PATH],
+    ["/archive", ARCHIVE_PATH],
 ];

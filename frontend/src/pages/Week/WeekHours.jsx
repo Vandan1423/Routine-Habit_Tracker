@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { MiniStrip } from "../../components/day";
 import { WeekGrid } from "../../components/week";
+import usePlan from "../../hooks/usePlan";
+import { retimedWords } from "../../lib/itemWords";
+import { toast } from "../../lib/toast";
 import useMediaQuery from "../../hooks/useMediaQuery";
 import { cx } from "../../lib/cx";
 import { formatDayPlain } from "../../lib/dates";
@@ -31,6 +34,28 @@ const routineTone = (item, day, { marks, live }) => {
  * onCreate(date, time), onOpen(todo), onPlan(todo, { date, time, endTime })
  */
 const WeekHours = ({ week, marks, live, now, onCreate, onOpen, onPlan }) => {
+    const { updateItem } = usePlan();
+    const move = (event, next) => {
+        if (event.todo) {
+            onPlan(event.todo, { date: next.date, time: next.start, endTime: next.end });
+            return;
+        }
+        // Time changes on a recurring routine apply to every occurrence. The days stay fixed.
+        const { item } = event;
+        if (event.date !== next.date) {
+            toast("Use Manage to change the days of a routine.");
+            return;
+        }
+        const was = { startTime: item.source.startTime, endTime: item.source.endTime ?? "" };
+        updateItem("routine", item.id, { startTime: next.start, endTime: next.end ?? "" }).then(
+            () => toast(retimedWords(item.title, next.start, Boolean(item.once)), {
+                id: `retimed-${item.id}`,
+                action: { label: "Undo", onClick: () => updateItem("routine", item.id, was)
+                    .catch(() => toast.error("Couldn’t restore the previous time.")) },
+            }),
+            () => toast.error(`“${item.title}” didn’t move. Check your connection and try again.`),
+        );
+    };
     const isPhone = useMediaQuery("(max-width: 699.98px)"); // bp: phone
     const todayIndex = Math.max(week.days.findIndex((day) => day.when === "today"), 0);
     const [picked, setPicked] = useState(null);
@@ -68,6 +93,8 @@ const WeekHours = ({ week, marks, live, now, onCreate, onOpen, onPlan }) => {
                 kind: "routine",
                 tone: routineTone(item, day, { marks, live }),
                 to: itemPath(item),
+                movable: day.when !== "past" && !item.saving,
+                item,
             })),
         ...day.todos
             .filter((todo) => todo.time)
@@ -131,12 +158,10 @@ const WeekHours = ({ week, marks, live, now, onCreate, onOpen, onPlan }) => {
                 across
                 label="The week, hour by hour"
                 onCreate={onCreate}
-                onMove={(event, next) =>
-                    event.todo && onPlan(event.todo, { date: next.date, time: next.start, endTime: next.end })
-                }
+                onMove={move}
             />
             <p className={styles.gridHint}>
-                Press an empty hour to plan a to-do there. Drag a to-do to another time or day; routines move on Plan.
+                Drag a routine to change its time on every scheduled day. Tap an empty hour to add a to-do.
             </p>
         </div>
     );

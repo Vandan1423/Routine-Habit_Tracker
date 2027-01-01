@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
-import { DayLayout } from "../../components/day";
-import Page from "../../components/shell/Page";
 import { Button, EmptyState, ErrorState, IconButton, Menu, Skeleton } from "../../components/ui";
 import useAuth from "../../hooks/useAuth";
 import useFetched from "../../hooks/useFetched";
@@ -100,7 +98,7 @@ const ArchiveSkeleton = () => (
  * Archive: the routines and habits that have been retired. Unlike Trash, nothing here ever expires: each one
  * is kept with its whole history, can be looked back on, and can be brought back into the plan at any time.
  */
-const ArchivePage = () => {
+const ArchiveList = () => {
     const { user } = useAuth();
     const { bringBackItem } = usePlan();
     const today = useToday();
@@ -171,57 +169,52 @@ const ArchivePage = () => {
         <header className={styles.header}>
             <div className={styles.text}>
                 <p className={styles.eyebrow}>{status === "ready" ? archiveWords(entries.length) : " "}</p>
-                <h1 className={styles.title}>Archive</h1>
             </div>
         </header>
     );
 
     if (status === "error") {
         return (
-            <Page>
-                <DayLayout>
-                    {header}
-                    <ErrorState className={styles.state} title="Archive didn’t load" onRetry={retry} />
-                </DayLayout>
-            </Page>
+            <>
+                {header}
+                <ErrorState className={styles.state} title="Archive didn’t load" onRetry={retry} />
+            </>
         );
     }
 
     return (
-        <Page>
-            <DayLayout>
-                {header}
+        <>
+            {header}
 
-                {status !== "ready" ? (
-                    <>
-                        <p className="visually-hidden" role="status">
-                            Loading Archive
-                        </p>
-                        <ArchiveSkeleton />
-                    </>
-                ) : entries.length === 0 ? (
-                    <EmptyState className={styles.state} segments={0} title="Nothing is retired">
-                        {ARCHIVE_EMPTY_WORDS}
-                    </EmptyState>
-                ) : (
-                    <ul className={styles.rows}>
-                        <AnimatePresence initial={false}>
-                            {entries.map((entry) => (
-                                <ArchiveRow
-                                    key={entry.key}
-                                    entry={entry}
-                                    words={words}
-                                    busy={bringing.has(entry.key)}
-                                    onBringBack={bringBack}
-                                    onDelete={remove}
-                                />
-                            ))}
-                        </AnimatePresence>
-                    </ul>
-                )}
-            </DayLayout>
-        </Page>
+            {status !== "ready" ? (
+                <>
+                    <p className="visually-hidden" role="status">
+                        Loading Archive
+                    </p>
+                    <ArchiveSkeleton />
+                </>
+            ) : entries.length === 0 ? (
+                <EmptyState className={styles.state} segments={0} title="Nothing archived yet">
+                    {ARCHIVE_EMPTY_WORDS}
+                </EmptyState>
+            ) : (
+                <ul className={styles.rows}>
+                    <AnimatePresence initial={false}>
+                        {entries.map((entry) => (
+                            <ArchiveRow
+                                key={entry.key}
+                                entry={entry}
+                                words={words}
+                                busy={bringing.has(entry.key)}
+                                onBringBack={bringBack}
+                                onDelete={remove}
+                            />
+                        ))}
+                    </AnimatePresence>
+                </ul>
+            )}
+        </>
     );
 };
 
-export default ArchivePage;
+export default ArchiveList;

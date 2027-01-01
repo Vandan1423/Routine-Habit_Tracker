@@ -4,7 +4,6 @@ import WeekNav from "./WeekNav";
 import { dayPath, monthPath } from "./historyPaths";
 import { DayBlock, DayBodySkeleton, DayHeader, DayLayout, DayProgress, DayTotal } from "../../components/day";
 import { HOME_PATH } from "../../components/shell/navigation";
-import Page from "../../components/shell/Page";
 import { Button, EmptyState, ErrorState, Icon, IconButton } from "../../components/ui";
 import useAuth from "../../hooks/useAuth";
 import useFetched from "../../hooks/useFetched";
@@ -74,7 +73,7 @@ const DayView = ({ date, today }) => {
     const words = day?.recorded ? pastDayWords(day) : null;
 
     return (
-        <Page>
+        <div className={styles.detail}>
             <DayLayout
                 aside={<WeekNav date={date} today={today} summaries={weekDays.data?.days} live={live} />}
             >
@@ -164,7 +163,7 @@ const DayView = ({ date, today }) => {
                     </>
                 )}
             </DayLayout>
-        </Page>
+        </div>
     );
 };
 

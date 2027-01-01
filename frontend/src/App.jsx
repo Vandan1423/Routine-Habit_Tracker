@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 // import { Analytics } from "@vercel/analytics/react";
 import { HOME_PATH, OLD_PATHS } from "./components/shell/navigation";
 import Shell from "./components/shell/SignedInShell";
@@ -8,16 +8,12 @@ import NotFoundPage, { NOT_FOUND_TITLE } from "./pages/NotFound/NotFoundPage";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 import {
-    ArchivePage,
     ConnectPage,
     ExpensesPage,
     ForgotPasswordPage,
     GalleryPage,
     GoalsPage,
-    HistoryPage,
-    InsightsPage,
     ItemPage,
-    PlanPage,
     PrivacyPage,
     ResetPasswordPage,
     SettingsPage,
@@ -25,11 +21,15 @@ import {
     SignUpPage,
     TodayPage,
     TodoPage,
-
-    WeekPage,
     TrashPage,
     VerifyEmailPage,
 } from "./routes/pages";
+
+// Preserve bookmarks into specific weeks, past days and activity details.
+const LegacyView = ({ period }) => {
+    const { value } = useParams();
+    return <Navigate to={`${HOME_PATH}/${period}${value ? "/" + encodeURIComponent(value) : ""}`} replace />;
+};
 
 // An address that matches nothing: inside the shell for someone signed in, on its own for anyone else
 const NotFoundRoute = () => {
@@ -86,20 +86,19 @@ function App() {
                             </ProtectedRoute>
                         }
                     >
-                        <Route path="/today" element={<TodayPage />} />
-                        <Route path="/plan" element={<PlanPage />} />
-                        <Route path="/plan/routine/:id" element={<ItemPage kind="routine" />} />
-                        <Route path="/plan/habit/:id" element={<ItemPage kind="habit" />} />
+                        <Route path="/today/:period?/:when?" element={<TodayPage />} />
+                        <Route path="/plan/habit/:value" element={<LegacyView period="habit" />} />
+                        <Route path="/plan/routine/:value" element={<LegacyView period="routine" />} />
+                        <Route path="/today/routine/:id" element={<ItemPage kind="routine" />} />
+                        <Route path="/today/habit/:id" element={<ItemPage kind="habit" />} />
                         {/* One list by its id; the general list without one */}
                         <Route path="/todo/:listId?" element={<TodoPage />} />
-                        <Route path="/week/:start?" element={<WeekPage />} />
+                        <Route path="/week/:value?" element={<LegacyView period="week" />} />
                         <Route path="/goals" element={<GoalsPage />} />
-                        <Route path="/insights" element={<InsightsPage />} />
                         {/* A month ("2026-10") or one day of it ("2026-10-03"); the month today is in without either */}
-                        <Route path="/history/:when?" element={<HistoryPage />} />
+                        <Route path="/history/:value?" element={<LegacyView period="month" />} />
                         {/* A month ("2026-09"); the month today is in without one */}
                         <Route path="/expenses/:month?" element={<ExpensesPage />} />
-                        <Route path="/archive" element={<ArchivePage />} />
                         <Route path="/trash" element={<TrashPage />} />
                         <Route path="/profile" element={<SettingsPage profile />} />
                         <Route path="/settings" element={<SettingsPage />} />

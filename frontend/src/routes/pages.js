@@ -4,17 +4,12 @@ import { lazyPage } from "../lib/lazyPage";
 
 // Inside the shell
 export const TodayPage = lazyPage(() => import("../pages/Today/TodayPage"));
-export const PlanPage = lazyPage(() => import("../pages/Plan/PlanPage"));
 export const ItemPage = lazyPage(() => import("../pages/Plan/ItemPage"));
 export const TodoPage = lazyPage(() => import("../pages/Todo/TodoPage"));
-export const WeekPage = lazyPage(() => import("../pages/Week/WeekPage"));
 export const GoalsPage = lazyPage(() => import("../pages/Goals/GoalsPage"));
-export const InsightsPage = lazyPage(() => import("../pages/Insights/InsightsPage"));
-export const HistoryPage = lazyPage(() => import("../pages/History/HistoryPage"));
 export const ExpensesPage = lazyPage(() => import("../pages/Expenses/ExpensesPage"));
 export const SettingsPage = lazyPage(() => import("../pages/Settings/SettingsPage"));
 export const TrashPage = lazyPage(() => import("../pages/Trash/TrashPage"));
-export const ArchivePage = lazyPage(() => import("../pages/Archive/ArchivePage"));
 
 // On their own, outside the shell
 export const SignInPage = lazyPage(() => import("../pages/Auth/SignInPage"));

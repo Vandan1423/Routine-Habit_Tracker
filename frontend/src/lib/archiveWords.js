@@ -38,7 +38,7 @@ export const archivedWhenWords = (source) => {
     const day = source.archivedAt ? formatDayBrief(localDay(new Date(source.archivedAt))) : null;
     const done = times(source.timesDone ?? 0);
 
-    return day ? `Retired ${day} · ${done}` : done;
+    return day ? `Archived ${day} · ${done}` : done;
 };
 
 /**
@@ -46,15 +46,14 @@ export const archivedWhenWords = (source) => {
  * @param {Number} count - how many things are in Archive
  */
 export const archiveWords = (count) => {
-    if (count === 0) return "What you retire is kept here for good.";
+    if (count === 0) return "Archived items are kept until you remove them.";
     return count === 1
         ? "One routine or habit, kept with its history."
         : `${countWord(count)} routines and habits, kept with their history.`;
 };
 
 export const ARCHIVE_EMPTY_WORDS =
-    "When a routine or habit has run its course, retire it from its menu on Plan instead of deleting it. " +
-    "It waits here with its whole history, for good, and can be brought back whenever you want it again.";
+    "Use Archive in a Dashboard item’s menu to keep its history and bring it back later.";
 
 export const archiveDeletedWords = (title) => `${named(title)} moved to Trash`;
 export const NOT_ARCHIVE_DELETED_WORDS = "That wasn’t deleted. Check your connection and try again.";

@@ -1,33 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { IconButton, Menu } from "../../components/ui";
+import usePlan from "../../hooks/usePlan";
 import useToday from "../../hooks/useToday";
-import { BLOCKS } from "../../lib/day";
+import { itemPath } from "../Plan/planPaths";
 
-// Moving a habit takes its row to another block, and the button the menu opened from goes with it.
-// Once the row is drawn in its new place, hand the keyboard back to that row's button.
-const refocus = (key) => {
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            document.querySelector(`[data-item="${key}"] [aria-haspopup="menu"]`)?.focus();
-        });
-    });
-};
-
-/**
- * What opens from a row's "more" button.
- * A habit has no time of its own, so this is where it is given a part of the day to sit in,
- * and where a counted habit can be given an exact amount instead of being stepped there.
- * onEdit(item): open the form on it. onSetAmount(item): ask for today's amount.
- * onPause(item): ask how long to pause it for; left out for something that does not repeat.
- */
+// Keep the common actions visible. Reordering and time-of-day changes are in Manage.
 const RowMenu = ({ item, onEdit, onSetAmount, onPause }) => {
     const navigate = useNavigate();
-    const { moveHabit } = useToday();
-
-    const move = (block) => {
-        moveHabit(item.id, block);
-        refocus(item.key);
-    };
+    const { routines, habits } = useToday();
+    const { retireItem, deleteItem } = usePlan();
+    const source = (item.kind === "habit" ? habits : routines).find((entry) => entry._id === item.id);
 
     return (
         <Menu
@@ -42,18 +24,6 @@ const RowMenu = ({ item, onEdit, onSetAmount, onPause }) => {
                     <Menu.Separator />
                 </>
             )}
-            {item.kind === "habit" && (
-                <>
-                    <Menu.RadioGroup label="Show under" value={item.block} onChange={move}>
-                        {BLOCKS.map((block) => (
-                            <Menu.RadioItem key={block.id} value={block.id} closeOnClick>
-                                {block.label}
-                            </Menu.RadioItem>
-                        ))}
-                    </Menu.RadioGroup>
-                    <Menu.Separator />
-                </>
-            )}
             <Menu.Item icon="edit" onSelect={() => onEdit(item)}>
                 Edit
             </Menu.Item>
@@ -62,9 +32,20 @@ const RowMenu = ({ item, onEdit, onSetAmount, onPause }) => {
                     Pause…
                 </Menu.Item>
             )}
-            <Menu.Item icon="arrow-right" onSelect={() => navigate(`/plan/${item.kind}/${item.id}`)}>
+            <Menu.Item icon="history" onSelect={() => navigate(itemPath(item))}>
                 History
             </Menu.Item>
+            <Menu.Separator />
+            {source && onPause && (
+                <Menu.Item icon="archive" onSelect={() => retireItem(item.kind, source)}>
+                    Archive
+                </Menu.Item>
+            )}
+            {source && (
+                <Menu.Item icon="trash" tone="danger" onSelect={() => deleteItem(item.kind, source)}>
+                    Move to Trash
+                </Menu.Item>
+            )}
         </Menu>
     );
 };

@@ -87,7 +87,7 @@ const GoalSection = ({ goal, onTick, onEdit, onReach, onDelete }) => {
                         {goal.links.map((link) => (
                             <li key={`${link.kind}:${link.id}`} className={styles.link}>
                                 {link.active ? (
-                                    <Link to={`/plan/${link.kind}/${link.id}`} className={styles.linkName}>
+                                    <Link to={`/today/${link.kind}/${link.id}`} className={styles.linkName}>
                                         {link.title}
                                     </Link>
                                 ) : (

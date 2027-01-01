@@ -5,8 +5,8 @@
 export const TODO_PATH = "/todo";
 export const GOALS_PATH = "/goals";
 export const TRASH_PATH = "/trash";
-export const ARCHIVE_PATH = "/archive";
-export const WEEK_PATH = "/week";
+export const ARCHIVE_PATH = "/trash?view=archive";
+export const WEEK_PATH = "/today/week";
 
 // One week on Week, by its first day ("YYYY-MM-DD")
 export const weekPath = (start) => `${WEEK_PATH}/${start}`;

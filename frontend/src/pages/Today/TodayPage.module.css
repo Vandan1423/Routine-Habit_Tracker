@@ -99,3 +99,71 @@
     color: var(--ink);
     font-weight: var(--fw-semibold);
 }
+
+.dashboard {
+    max-width: 64rem;
+    margin-inline: auto;
+    container-type: inline-size;
+}
+
+.header, .actions {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header p {
+    color: var(--ink-2);
+    font-size: var(--fs-meta);
+    margin-bottom: 3px;
+}
+
+.header h1 {
+    font-size: clamp(1.55rem, 7.5cqi, 2.15rem);
+    letter-spacing: -.045em;
+    line-height: 1.15;
+    font-weight: 680;
+}
+
+.actions button:last-child {
+    background: var(--panel);
+    color: var(--panel-ink);
+}
+
+.todayGrid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 20px;
+}
+
+.schedule > section, .aside .todos {
+    margin-block: 0 12px;
+    padding: 10px 16px;
+    background: var(--raised);
+    border-radius: 16px;
+    border: 1px solid var(--line);
+}
+
+.schedule > section { --accent: var(--panel); --on-accent: var(--panel-ink); }
+.schedule > section h2 { font-size: var(--fs-control); font-weight: 650; }
+.schedule > section li[data-item] + li[data-item] { border-top: 1px solid var(--line); }
+
+@container (min-width: 780px) {
+    .todayGrid { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 20px; }
+}
+
+@container (max-width: 360px) {
+    .actions { gap: 5px; }
+    .actions button { padding-inline: 9px; font-size: var(--fs-meta); }
+    .header p { font-size: var(--fs-caption); }
+    .schedule > section { padding: 8px 12px; }
+}
+
+@container (max-width: 300px) {
+    .actions button:last-child svg { display: none; }
+}
+
+.schedule li[data-item] { border-radius: 0; }
+.schedule > section > div:has(h2 button[aria-expanded="false"]) { border-bottom: none; }

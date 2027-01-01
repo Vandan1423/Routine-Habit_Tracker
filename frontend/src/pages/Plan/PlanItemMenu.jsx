@@ -2,7 +2,7 @@ import { IconButton, Menu } from "../../components/ui";
 import { BLOCKS } from "../../lib/day";
 
 /**
- * What opens from a row's "more" button on Plan.
+ * What opens from a row's "more" button in Manage schedule.
  * item: from buildPlan
  * onEdit, onDelete: called with the item
  * onPause, onResume, onRetire: called with the item. A one-off task is neither paused nor retired, only moved
@@ -42,6 +42,15 @@ const PlanItemMenu = ({
                     Resume now
                 </Menu.Item>
             )}
+            <Menu.Separator />
+            {repeats && onRetire && (
+                <Menu.Item icon="archive" onSelect={() => onRetire(item)}>
+                    Archive
+                </Menu.Item>
+            )}
+            <Menu.Item icon="trash" tone="danger" onSelect={() => onDelete(item)}>
+                Move to Trash
+            </Menu.Item>
             {item.kind === "habit" && (
                 <>
                     {onMove && (canMoveUp || canMoveDown) && (
@@ -68,15 +77,6 @@ const PlanItemMenu = ({
                     </Menu.RadioGroup>
                 </>
             )}
-            <Menu.Separator />
-            {repeats && onRetire && (
-                <Menu.Item icon="archive" onSelect={() => onRetire(item)}>
-                    Retire to Archive
-                </Menu.Item>
-            )}
-            <Menu.Item icon="trash" tone="danger" onSelect={() => onDelete(item)}>
-                Delete
-            </Menu.Item>
         </Menu>
     );
 };

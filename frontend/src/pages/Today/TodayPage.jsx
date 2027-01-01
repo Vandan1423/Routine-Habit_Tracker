@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
 import AmountDialog from "./AmountDialog";
 import FirstDay from "./FirstDay";
 import RowMenu from "./RowMenu";
@@ -8,35 +8,32 @@ import TodayTodos from "./TodayTodos";
 import useDayFolds from "./useDayFolds";
 import {
     DayBlock,
-    DayHeader,
-    DayLayout,
     DayRecap,
     DaySkeleton,
     DayTotal,
 } from "../../components/day";
 import { ItemEditor, NewItemMenu, PauseDialog } from "../../components/plan";
 import Page from "../../components/shell/Page";
-import { Button, ConfirmDialog, EmptyState, ErrorState } from "../../components/ui";
+import { Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import useFetched from "../../hooks/useFetched";
 import useAuth from "../../hooks/useAuth";
 import useLastValue from "../../hooks/useLastValue";
 import useListKeys from "../../hooks/useListKeys";
 import useNow from "../../hooks/useNow";
 import usePlan from "../../hooks/usePlan";
 import useRemembered from "../../hooks/useRemembered";
-import useSlow from "../../hooks/useSlow";
 import useToday from "../../hooks/useToday";
 import useTodos from "../../hooks/useTodos";
-import { addDays, formatDayTitle, localDay } from "../../lib/dates";
-import { buildDay, minutesOf, stepQuantity, tallyOf } from "../../lib/day";
+import { addDays, firstDayOf, formatDayTitle, isDay, isMonth, lastDayOf, localDay, monthOf, weekOf } from "../../lib/dates";
+import { buildDay, minutesOf, stepQuantity } from "../../lib/day";
 import {
-    dayMessage,
-    greetingAt,
     NEW_DAY_WORDS,
     owedWords,
     reopenWords,
-    SAVING_LAST_WORDS,
     tomorrowWords,
 } from "../../lib/dayMessage";
+import { sumDays } from "../../lib/history";
+import historyService from "../../services/historyService";
 import { TRASH_PATH } from "../../lib/places";
 import { buildRecap, recapWindow } from "../../lib/recap";
 import { KEYS } from "../../lib/shortcuts";
@@ -44,16 +41,16 @@ import { addStarters, startersFailedWords } from "../../lib/starters";
 import { toast } from "../../lib/toast";
 import styles from "./TodayPage.module.css";
 
+const ScheduleManager = lazy(() => import("../Plan/ScheduleManager"));
+const WeekPanel = lazy(() => import("../Week/WeekPanel"));
+const MonthPanel = lazy(() => import("../History/MonthPanel"));
+
 // After midnight by this device's clock the new day is asked for at once, and again in case the server's clock is a little behind
 const NEW_DAY_RETRIES_MS = [15 * 1000, 60 * 1000];
 // A day that changes this soon after midnight changed while the screen was being looked at
 const JUST_AFTER_MIDNIGHT_MINUTES = 10;
 
 const NOTHING_REMEMBERED = {};
-
-// The to-do lists are shown ahead of the day, so the day waits this long for them, and no longer: they
-// are an extra, and arriving late only moves the day down the page once
-const WAITS_FOR_TODOS_MS = 2500;
 
 // Nothing is planned at all, as far as this screen can tell: no habits, nothing today, and no day on record
 const looksNew = ({ habits, week }, day) =>
@@ -79,24 +76,6 @@ const OwedNote = ({ owed }) =>
 // Un-ticking this would lose something a second tick cannot bring back: it was done in time, and its time has passed
 const reopeningCosts = (item) => item.kind === "routine" && item.done && !item.late && item.overdue;
 
-// A save that has not been answered after this long has the line under the date say that it is waiting
-const SAVING_SAID_AFTER_MS = 700;
-
-// Keeps showing the words from before while `hold` is on, and takes up the new ones when it goes off.
-// A hold that lasts (a slow save) says so instead, so the old words do not stand beside a count that has moved on.
-const useHeldMessage = (message, hold) => {
-    const [kept, setKept] = useState(message);
-    const same = kept?.lead === message?.lead && kept?.rest === message?.rest;
-    const slow = useSlow(hold, SAVING_SAID_AFTER_MS);
-
-    if (!hold && !same) {
-        setKept(message);
-    }
-
-    if (!hold) return message;
-    return slow ? SAVING_LAST_WORDS : kept;
-};
-
 /**
  * The day's list and everything said about it, once the day has arrived.
  * Mounted only then, so what it remembers about the day starts from the day as it loaded.
@@ -105,19 +84,17 @@ const TodayList = ({
     today,
     day,
     now,
-    message,
     recap,
     onDismissRecap,
     memory,
     setMemory,
     onCheck,
     onStep,
-    onNew,
     onEdit,
     onSetAmount,
     onPause,
 }) => {
-    const { date, week, streak, bonus, owed, tomorrow, ensureTomorrow } = today;
+    const { date, bonus, owed, tomorrow, ensureTomorrow } = today;
     // A one-off task is moved or deleted, not paused
     const repeats = (item) =>
         item.kind === "habit" || Boolean(today.routines.find((entry) => entry._id === item.id)?.isRecurring);
@@ -154,59 +131,59 @@ const TodayList = ({
     }, [day.sealed, ensureTomorrow]);
 
     return (
-        <DayLayout aside={<TodayTodos now={now} />}>
-            <DayHeader
-                eyebrow={greetingAt(now)}
-                title={formatDayTitle(date)}
-                action={<NewItemMenu onNew={onNew} />}
-            />
-            <DaySnapshot date={date} day={day} week={week} streak={streak} message={message} />
-            <DayRecap recap={recap} onDismiss={onDismissRecap} />
-            {day.blocks.map((block) => (
-                <DayBlock
-                    key={block.id}
-                    block={block}
-                    next={day.next}
-                    now={now}
-                    folded={isFolded(block)}
-                    onFold={fold}
-                    onCheck={onCheck}
-                    onStep={onStep}
-                    // One still on its way to the server has nothing to open yet
-                    renderMenu={(item) =>
-                        item.saving ? null : (
-                            <RowMenu
-                                item={item}
-                                onEdit={onEdit}
-                                onSetAmount={onSetAmount}
-                                onPause={repeats(item) ? onPause : undefined}
-                            />
-                        )
-                    }
+        <div className={styles.todayGrid}>
+            <div className={styles.schedule}>
+                {day.blocks.map((block) => (
+                    <DayBlock
+                        key={block.id}
+                        block={block}
+                        next={day.next}
+                        now={now}
+                        folded={isFolded(block)}
+                        onFold={fold}
+                        onCheck={onCheck}
+                        onStep={onStep}
+                        // One still on its way to the server has nothing to open yet
+                        renderMenu={(item) =>
+                            item.saving ? null : (
+                                <RowMenu
+                                    item={item}
+                                    onEdit={onEdit}
+                                    onSetAmount={onSetAmount}
+                                    onPause={repeats(item) ? onPause : undefined}
+                                />
+                            )
+                        }
+                    />
+                ))}
+                <OwedNote owed={owed} />
+                <DayTotal
+                    earned={day.earned}
+                    bonus={bonus}
+                    note={day.sealed && owed.length === 0 ? tomorrowWords(tomorrow) : ""}
                 />
-            ))}
-            <OwedNote owed={owed} />
-            <DayTotal
-                earned={day.earned}
-                bonus={bonus}
-                note={day.sealed && owed.length === 0 ? tomorrowWords(tomorrow) : ""}
-            />
-        </DayLayout>
+            </div>
+            <aside className={styles.aside}>
+                <TodayTodos now={now} />
+                <DayRecap recap={recap} onDismiss={onDismissRecap} />
+            </aside>
+        </div>
     );
 };
 
 /**
  * Today: the day as one list, in the order it is lived, with how it is going drawn above it.
  * The data and the changes come from TodayContext; lib/day.js turns the lists into the day,
- * and lib/dayMessage.js and lib/recap.js find the words.
+ * and lib/recap.js summarises the days that closed.
  */
 const TodayPage = () => {
+    const { period = "today", when } = useParams();
     const today = useToday();
     const { status, date, routines, habits, week, streak, pending } = today;
     const { ensure, retry, refresh, subscribe } = today;
     const { setRoutineDone, setHabitQuantity, stepHabit } = today;
     const { createItem } = usePlan();
-    const { status: todosStatus, ensure: ensureTodos } = useTodos();
+    const { ensure: ensureTodos } = useTodos();
     const { user } = useAuth();
     const now = useNow();
 
@@ -214,6 +191,7 @@ const TodayPage = () => {
     const account = user?._id ?? user?.id ?? user?.email ?? "account";
     const [memory, setMemory] = useRemembered(`today.${account}`, NOTHING_REMEMBERED);
 
+    const [managing, setManaging] = useState(false);
     const [reopening, setReopening] = useState(null);
     // The form a routine or a habit is made or changed in, and the question of a counted habit's amount
     const [editing, setEditing] = useState(null);
@@ -230,28 +208,43 @@ const TodayPage = () => {
         ensureTodos();
     }, [ensure, ensureTodos]);
 
-    // Asked for with the day, not after it, and waited for a moment so that they arrive together
-    const todosOnTheirWay = todosStatus === "idle" || todosStatus === "loading";
-    const todosLate = useSlow(todosOnTheirWay, WAITS_FOR_TODOS_MS);
-
     const day = useMemo(
         () => buildDay({ routines, habits, now, pending }),
         [routines, habits, now, pending],
     );
     const fresh = status === "ready" && looksNew(today, day);
-    // A new account is offered a few things to begin with, unless it has said it would rather add its own.
+    // Keep the starter list out of the way until someone asks for suggestions.
     // While they are being saved the offer stays, though the day is no longer empty: the list is shown whole.
-    const offering = (fresh && memory.starters !== "skipped") || starting;
+    const offering = (fresh && memory.starters === "offered") || starting;
 
-    // ── The line under the date. "Today is complete" is not said until the server has taken the last tick. ──
-    const yesterday = useMemo(
-        () => tallyOf(week.find((summary) => summary.date === (date && addDays(date, -1)))),
-        [week, date],
+    // The mini charts, the large ring and the calendar share one set of figures.
+    // Closed days come from history. Today always comes from the live checklist.
+    const current = date ?? localDay(now);
+    const month = period === "month" && (isDay(when) || isMonth(when)) && monthOf(when) <= monthOf(current)
+        ? monthOf(when) : monthOf(current);
+    const start = weekOf(period === "week" && isDay(when) ? when : current)[0];
+    const end = addDays(start, 6);
+    const monthData = useFetched(date ? `days:${account}:${month}` : null, () =>
+        historyService.getDays(firstDayOf(month), lastDayOf(month)),
     );
-    const message = useHeldMessage(
-        dayMessage(day, { nowMinutes: minutesOf(now), date, yesterday, streak }),
-        day.complete && !day.sealed,
+    const readWeek = period === "week" && start < current;
+    const until = end < current ? end : addDays(current, -1);
+    const weekData = useFetched(date && readWeek ? `days:${account}:${start}:${until}` : null, () =>
+        historyService.getDays(start, until),
     );
+    const weekDays = weekData.data?.days ?? week;
+    const monthDays = monthData.data?.days ?? [];
+    const isWeek = period === "week";
+    const isToday = period === "today";
+    const from = isWeek ? start : firstDayOf(month);
+    const to = isWeek ? end : lastDayOf(month);
+    const totals = sumDays((isWeek ? weekDays : monthDays).filter((d) => d.date >= from && d.date <= to && d.date < current));
+    if (current >= from && current <= to) {
+        totals.done += day.done;
+        totals.total += day.total;
+        totals.gained += day.earned;
+        if (day.sealed) totals.perfect += 1;
+    }
 
     // ── The recap of the days that have closed, until it is put away ──
     const recapFrame = date ? recapWindow(memory.recap, date) : null;
@@ -299,27 +292,15 @@ const TodayPage = () => {
         return () => timers.forEach(clearTimeout);
     }, [deviceDay, refresh]);
 
-    // Until the lists arrive the date is this device's; after that, the day the server counts as today
-    const header = (action) => (
-        <DayHeader
-            eyebrow={greetingAt(now)}
-            title={formatDayTitle(date ?? localDay(now))}
-            action={action}
-        />
-    );
-
-    if (status === "error") {
-        return (
-            <Page>
-                <DayLayout>
-                    {header()}
-                    <ErrorState className={styles.state} title="Today didn’t load" onRetry={retry} />
-                </DayLayout>
-            </Page>
-        );
+    if (!["today", "week", "month"].includes(period) || (isToday && when)) {
+        return <Navigate to="/today" replace />;
     }
 
-    if (status !== "ready" || (todosOnTheirWay && !todosLate)) {
+    if (status === "error") {
+        return <Page><ErrorState title="Dashboard didn’t load" onRetry={retry} /></Page>;
+    }
+
+    if (status !== "ready") {
         return (
             <Page>
                 <p className="visually-hidden" role="status">
@@ -373,14 +354,17 @@ const TodayPage = () => {
      * inPlace: the offer is on screen and waits there until all of them have been tried. Without it they
      *          are added to the list that is already showing (a second try for the ones that failed).
      */
-    const start = async (starters, { inPlace = true } = {}) => {
+    const startSuggestions = async (starters, { inPlace = true } = {}) => {
         if (inPlace) setStarting(true);
         const { made, failed } = await addStarters(starters, createItem);
 
         if (inPlace) {
             setStarting(false);
             // The list takes the offer's place, and starts from its top
-            if (made > 0) window.scrollTo({ top: 0 });
+            if (made > 0) {
+                setStarters("skipped");
+                window.scrollTo({ top: 0 });
+            }
         }
         if (failed.length > 0) {
             const words = startersFailedWords(made, failed.length);
@@ -388,103 +372,100 @@ const TodayPage = () => {
             toast.error(words.message, {
                 id: "today-starters",
                 detail: words.detail,
-                action: { label: "Try again", onClick: () => start(failed, { inPlace: made === 0 && inPlace }) },
+                action: { label: "Try again", onClick: () => startSuggestions(failed, { inPlace: made === 0 && inPlace }) },
             });
         }
     };
 
     const setStarters = (answer) => setMemory((current) => ({ ...current, starters: answer }));
 
-    if (offering) {
-        return (
-            <Page>
-                <DayLayout>
-                    {header()}
-                    <FirstDay
-                        now={now}
-                        busy={starting}
-                        onStart={start}
-                        onSkip={() => setStarters("skipped")}
-                    />
-                </DayLayout>
-            </Page>
+    const loading = <Skeleton variant="text" width="60%" />;
+    let content;
+    if (isWeek) {
+        content = <WeekPanel summaries={weekData} />;
+    } else if (!isToday) {
+        content = <MonthPanel month={month} today={date} history={monthData} live={day} />;
+    } else if (offering) {
+        content = (
+            <FirstDay
+                now={now}
+                busy={starting}
+                onStart={startSuggestions}
+                onSkip={() => setStarters("skipped")}
+            />
         );
-    }
-
-    if (day.total === 0) {
-        // An account with nothing in it yet is offered its first steps in the page itself, not from the corner
-        return (
-            <Page>
-                <DayLayout aside={fresh ? null : <TodayTodos now={now} />}>
-                    {header(!fresh && <NewItemMenu onNew={setEditing} />)}
-                    {!fresh && <DaySnapshot date={date} day={day} week={week} streak={streak} />}
-                    <DayRecap recap={recap} onDismiss={dismissRecap} />
-                    {fresh ? (
-                        <EmptyState
-                            className={styles.state}
-                            title="Your day starts here"
-                            actions={
-                                <>
-                                    <Button variant="primary" onClick={() => setEditing({ kind: "routine" })}>
-                                        Add a routine
-                                    </Button>
-                                    <Button onClick={() => setEditing({ kind: "habit" })}>Add a habit</Button>
-                                </>
-                            }
-                        >
-                            Add the first thing you want to do today. A routine has a time; a habit
-                            is kept through the day. Or{" "}
-                            <button
-                                type="button"
-                                className={styles.textButton}
-                                onClick={() => setStarters("offered")}
-                            >
-                                start from a few suggestions
-                            </button>
-                            .
-                        </EmptyState>
-                    ) : (
-                        <EmptyState
-                            className={styles.state}
-                            title="Nothing is planned for today"
-                            actions={
-                                <Button
-                                    variant="primary"
-                                    onClick={() => setEditing({ kind: "routine", once: true })}
-                                >
-                                    Add something for today
-                                </Button>
-                            }
-                        >
-                            Your routines and habits come back on their own days. A free day costs
-                            no XP.
-                        </EmptyState>
+    } else if (!day.total) {
+        content = (
+            <>
+                <EmptyState
+                    className={styles.state}
+                    title={fresh ? "Add your first routine or habit" : "Nothing scheduled today"}
+                    actions={
+                        <Button onClick={() => setEditing({ kind: "routine", once: !fresh })}>
+                            {fresh ? "Add a routine" : "Add a task"}
+                        </Button>
+                    }
+                >
+                    {fresh && (
+                        <button className={styles.textButton} type="button" onClick={() => setStarters("offered")}>
+                            Browse suggestions
+                        </button>
                     )}
-                    {!fresh && <OwedNote owed={today.owed} />}
-                </DayLayout>
-                {editor}
-            </Page>
+                </EmptyState>
+                <OwedNote owed={today.owed} />
+                <DayRecap recap={recap} onDismiss={dismissRecap} />
+                {!fresh && <TodayTodos now={now} />}
+            </>
         );
-    }
-
-    return (
-        <Page>
+    } else {
+        content = (
             <TodayList
                 today={today}
                 day={day}
                 now={now}
-                message={message}
                 recap={recap}
                 onDismissRecap={dismissRecap}
                 memory={memory}
                 setMemory={setMemory}
                 onCheck={onCheck}
                 onStep={onStep}
-                onNew={setEditing}
                 onEdit={onEdit}
                 onSetAmount={setCounting}
                 onPause={onPause}
             />
+        );
+    }
+
+    return (
+        <Page>
+            <div className={styles.dashboard}>
+                <header className={styles.header}>
+                    <div>
+                        <p>{formatDayTitle(date)}</p>
+                        <h1>Dashboard</h1>
+                    </div>
+                    <div className={styles.actions}>
+                        <Button onClick={() => setManaging(true)}>Manage</Button>
+                        <NewItemMenu onNew={setEditing} />
+                    </div>
+                </header>
+                <DaySnapshot
+                    date={date}
+                    day={day}
+                    streak={streak}
+                    period={period}
+                    start={start}
+                    month={month}
+                    weekDays={weekDays}
+                    monthDays={monthDays}
+                    totals={isToday ? day : totals}
+                    ready={isToday || (isWeek ? !readWeek || weekData.status === "ready" : monthData.status === "ready")}
+                />
+                <Suspense fallback={loading}>{content}</Suspense>
+            </div>
+            <Dialog title="Manage schedule" open={managing} onOpenChange={setManaging} size="lg">
+                <Suspense fallback={loading}><ScheduleManager /></Suspense>
+            </Dialog>
             {editor}
             <AmountDialog
                 item={counting}

@@ -1,126 +1,189 @@
-.snapshot {
+.overview {
+    display: grid;
+    gap: 14px;
     container-type: inline-size;
-    margin-top: var(--s-4);
-    background: var(--panel);
+    margin-top: 18px;
+}
+
+.snapshot {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 138px;
+    padding: 20px clamp(18px, 6cqi, 36px);
+    background: linear-gradient(120deg, #103b32, #397966);
     color: var(--panel-ink);
-    padding: clamp(14px, 4vw, 24px);
-    border-radius: var(--panel-radius);
+    border-radius: 22px;
     font-variant-numeric: tabular-nums;
 }
 
-.grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 6%;
+.hills {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    height: 100%;
+    width: 100%;
 }
 
-.today {
-    display: flex;
-    align-items: center;
-    gap: var(--s-4);
+.snapshot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(95deg, #133d35 10%, #133d35ed 31%, #133d3561 53%, transparent 72%);
 }
 
-.today b {
-    display: block;
-    font-size: 1.5rem;
-    line-height: 1.2;
-    white-space: nowrap;
-}
-
-.today span,
-.labels,
-.note {
+.summary {
     font-size: var(--fs-meta);
-    color: var(--panel-soft);
+    font-weight: 550;
+    color: #e4f4ec;
+    line-height: 1.45;
 }
+
+.count {
+    color: white;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: clamp(1rem, 4.8cqi, 1.35rem);
+    letter-spacing: -.025em;
+    margin: 4px 0;
+    line-height: 1.08;
+}
+
+.count strong {
+    font-size: clamp(2.35rem, 12cqi, 3.35rem);
+    letter-spacing: -.055em;
+    font-weight: 650;
+}
+
+.extra { font-size: var(--fs-caption); }
 
 .ring {
     display: grid;
     place-items: center;
-    width: clamp(74px, 18cqi, 106px);
+    width: clamp(76px, 25cqi, 112px);
     aspect-ratio: 1;
-    background: conic-gradient(var(--panel-gold) var(--progress), var(--panel-line) 0);
     border-radius: 50%;
+    background: conic-gradient(var(--panel-gold) var(--progress), #ffffff50 0);
+    box-shadow: 0 0 0 5px #153b3445;
 }
 
 .ring strong {
     display: grid;
     place-items: center;
-    width: 84%;
-    height: 84%;
+    width: 85%;
+    aspect-ratio: 1;
+    background: #163e36;
     border-radius: 50%;
-    background: var(--panel);
-    letter-spacing: -.045em;
-    font-size: clamp(1.2rem, 5cqi, 1.75rem);
+    font-weight: 650;
+    font-size: clamp(1.22rem, 6.8cqi, 1.8rem);
+    letter-spacing: -.04em;
 }
 
-.snapshot .week {
+.tiles {
     display: grid;
-    gap: var(--s-3);
-    color: inherit;
-    border-radius: var(--r-2);
-    outline-color: var(--panel-gold);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, 3cqi, 16px);
 }
 
-.labels {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 2px 6px;
+.tiles .tile {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    min-height: 82px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--raised);
+    color: var(--ink-2);
+    font-weight: 600;
+    font-size: var(--fs-control);
+    transition: background var(--t-fast), border-color var(--t-fast);
 }
 
-.labels b,
-.note b {
+.tile:hover { border-color: var(--line-strong); background: var(--hover); }
+
+.tile[aria-current] {
+    background: var(--panel);
+    border-color: var(--panel);
     color: var(--panel-ink);
 }
 
-.labels span {
-    color: var(--panel-gold);
+.chart {
+    color: #30816c;
+    height: 28px;
+    display: grid;
+    align-items: center;
 }
+
+.tile[aria-current] .chart { color: var(--panel-gold); }
+.sun { color: var(--now); }
+.tile[aria-current] .sun { color: inherit; }
 
 .bars {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    font-size: var(--fs-micro);
-    text-align: center;
-    color: var(--panel-soft);
+    display: flex;
+    gap: 3px;
+    height: 26px;
 }
 
-.track {
-    height: 54px;
-    width: 50%;
-    max-width: 19px;
-    margin: 0 auto 4px;
-    border-radius: 5px;
+.bars span {
+    border-radius: 3px;
+    width: 5px;
+    background: color-mix(in srgb, currentColor 20%, transparent);
     display: flex;
     align-items: end;
-    background: var(--panel-line);
 }
 
-.track i {
-    background: var(--panel-sage);
-    border-radius: inherit;
+.bars i {
+    background: currentColor;
     width: 100%;
-    transition: height var(--t-base) var(--ease);
+    border-radius: inherit;
 }
 
-.bars [aria-current] { color: var(--panel-gold); }
-.bars [aria-current] i { background: var(--panel-gold); }
-
-.note {
-    border-top: 1px solid var(--panel-line);
-    margin-top: var(--s-4);
-    padding-top: var(--s-3);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
+.matrix {
+    display: grid;
+    grid-template-columns: repeat(7, 5px);
+    grid-auto-rows: 3px;
+    gap: 2px;
 }
 
-@container (max-width: 440px) {
-    .grid { grid-template-columns: 34% 1fr; }
-    .today { flex-direction: column; gap: 6px; text-align: center; }
-    .today b { font-size: var(--fs-caption); }
-    .today span { font-size: var(--fs-micro); }
-    .labels { font-size: var(--fs-caption); }
-    .track { height: 52px; }
+.matrix i {
+    background: currentColor;
+    border-radius: 1px;
+}
+
+@container (min-width: 520px) {
+    .hills { width: 76%; left: auto; }
+}
+
+@media (min-width: 850px) {
+    .overview { grid-template-columns: 1.3fr 1fr; align-items: center; gap: 20px; }
+    .snapshot { padding: 22px; }
+    .hills { width: 100%; }
+    .tiles { gap: 10px; }
+    .tiles .tile { min-height: 116px; gap: 15px; font-size: 1rem; }
+    .ring { width: 92px; }
+    .ring strong { font-size: 1.55rem; }
+    .count strong { font-size: 2.6rem; }
+    .count { font-size: 1.15rem; }
+}
+
+@container (max-width: 330px) {
+    .summary { font-size: var(--fs-caption); }
+    .extra { font-size: var(--fs-micro); }
+    .hills { width: 100%; }
+}
+
+@container (max-width: 345px) {
+    .snapshot::before {
+        background: linear-gradient(95deg, #133d35 18%, #133d35cc 48%, transparent 72%);
+    }
+    .count { flex-wrap: wrap; gap: 6px; font-size: .95rem; }
+    .count strong { font-size: 2.15rem; }
+    .ring { flex-shrink: 0; }
+    .extra { text-shadow: 0 1px 4px #133d35; }
 }

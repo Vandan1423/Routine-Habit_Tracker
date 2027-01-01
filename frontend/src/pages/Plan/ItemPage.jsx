@@ -137,7 +137,7 @@ const ItemPage = ({ kind }) => {
     const back = (
         <Link to={retired ? ARCHIVE_PATH : PLAN_PATH} className={styles.back}>
             <Icon name="arrow-left" size={14} />
-            {retired ? "Archive" : "Plan"}
+            {retired ? "Trash & Archive" : "Dashboard"}
         </Link>
     );
 
@@ -187,7 +187,7 @@ const ItemPage = ({ kind }) => {
                         actions={
                             <>
                                 <Button as={Link} to={PLAN_PATH} variant="primary">
-                                    Go to Plan
+                                    Go to Dashboard
                                 </Button>
                                 <Button as={Link} to={ARCHIVE_PATH}>
                                     Open Archive
@@ -290,7 +290,7 @@ const ItemPage = ({ kind }) => {
                                     )}
                                     <Menu.Separator />
                                     <Menu.Item icon="archive" onSelect={() => retireItem(kind, source)}>
-                                        Retire to Archive
+                                        Archive
                                     </Menu.Item>
                                 </Menu>
                             )}
@@ -302,8 +302,8 @@ const ItemPage = ({ kind }) => {
                     <p className={styles.status}>
                         <Icon name="archive" size={14} />
                         <span>
-                            Retired{retiredOn ? ` ${formatDayBrief(retiredOn)}` : ""}. It is kept in{" "}
-                            <Link to={ARCHIVE_PATH}>Archive</Link> with its history, and asks nothing of any day
+                            Archived{retiredOn ? ` ${formatDayBrief(retiredOn)}` : ""}. It is kept in{" "}
+                            <Link to={ARCHIVE_PATH}>Trash &amp; Archive</Link> with its history, and asks nothing of any day
                             until it is brought back.
                         </span>
                     </p>

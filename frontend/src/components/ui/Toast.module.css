@@ -123,3 +123,8 @@
 .action + .close {
     margin-inline-start: -4px;
 }
+
+/* A notification behind a modal should never cover its controls. */
+[data-base-ui-inert] .viewport {
+    z-index: calc(var(--z-scrim) - 1);
+}

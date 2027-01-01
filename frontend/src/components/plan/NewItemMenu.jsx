@@ -1,21 +1,7 @@
-import { Button, IconButton, Menu } from "../ui";
-import useMediaQuery from "../../hooks/useMediaQuery";
+import { Button, Menu } from "../ui";
 
-/**
- * The one action at the head of Today and of Plan: add something.
- * A word and a plus where there is room, a plus alone on a phone.
- * onNew(request): called with what to open the form with (see ItemEditor)
- */
 const NewItemMenu = ({ onNew }) => {
-    const isPhone = useMediaQuery("(max-width: 699.98px)"); // bp: phone
-
-    const trigger = isPhone ? (
-        <IconButton icon="plus" label="New" variant="secondary" />
-    ) : (
-        <Button variant="ghost" icon="plus">
-            New
-        </Button>
-    );
+    const trigger = <Button variant="primary" icon="plus">Add</Button>;
 
     return (
         <Menu trigger={trigger} align="end">

@@ -25,8 +25,7 @@ const EARLIER_SHOWN = 2;
  * The to-dos, ahead of the day's own parts: what is planned for today (from Week), what was planned for an
  * earlier day and is still not done (it stays on its day until it is moved, and can be brought here, one at
  * a time or all at once), and the general list's own, with a line to write the next one on. It is an extra:
- * until the lists have arrived, and if they never do, the day is shown without it. (TodayPage holds the day
- * back a moment for them, so the day is not pushed down the page when they come.)
+ * until the lists have arrived, and if they never do, the day is shown without it.
  * now: the moment the screen is showing
  */
 const TodayTodos = ({ now }) => {
