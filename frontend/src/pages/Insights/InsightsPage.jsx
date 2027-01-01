@@ -9,9 +9,10 @@ import { DayLayout } from "../../components/day";
 import LevelIndicator from "../../components/shell/LevelIndicator";
 import { HOME_PATH } from "../../components/shell/navigation";
 import Page from "../../components/shell/Page";
-import { AnimatedNumber, Button, EmptyState, ErrorState, Fact, Facts } from "../../components/ui";
+import { AnimatedNumber, Button, EmptyState, ErrorState, Fact, Facts, SegmentedControl } from "../../components/ui";
 import useAuth from "../../hooks/useAuth";
 import useFetched from "../../hooks/useFetched";
+import useMediaQuery from "../../hooks/useMediaQuery";
 import useNow from "../../hooks/useNow";
 import useToday from "../../hooks/useToday";
 import { formatDayTitle, localDay } from "../../lib/dates";
@@ -85,6 +86,8 @@ const InsightsAside = ({ level, levelLoaded, streak, recent }) => (
  * the words from lib/historyWords.js.
  */
 const InsightsPage = () => {
+    const [view, setView] = useState("trends");
+    const isPhone = useMediaQuery("(max-width: 699.98px)");
     const { user, levelInfo, levelLoaded } = useAuth();
     const { date, status: todayStatus, routines, habits, streak, ensure } = useToday();
     const now = useNow();
@@ -128,7 +131,7 @@ const InsightsPage = () => {
             </div>
         </header>
     );
-    const aside = (
+    const aside = (!isPhone || view === "xp") && (
         <InsightsAside
             level={levelInfo}
             levelLoaded={levelLoaded}
@@ -189,13 +192,30 @@ const InsightsPage = () => {
         <Page>
             <DayLayout aside={aside}>
                 {header}
-                <p className={styles.summary}>
-                    <b>{words.lead}</b> {words.rest}
-                </p>
-                <WeekRows weeks={insights.weeks} today={today} firstDay={firstDay} />
-                {insights.months.length > 1 && <MonthRows months={insights.months} today={today} />}
-                <ItemRanks ranks={ranks} status={items.status} onRetry={items.retry} />
-                <Ledger key={account} account={account} today={today} totalXp={levelLoaded ? levelInfo.totalXp : null} />
+                <SegmentedControl
+                    className={styles.switcher}
+                    label="Insights view"
+                    options={[
+                        { value: "trends", label: "Trends" },
+                        { value: "items", label: "Routines & habits" },
+                        { value: "xp", label: "XP" },
+                    ]}
+                    value={view}
+                    onChange={setView}
+                />
+                {view === "trends" && (
+                    <>
+                        <p className={styles.summary}>
+                            <b>{words.lead}</b> {words.rest}
+                        </p>
+                        <WeekRows weeks={insights.weeks} today={today} firstDay={firstDay} />
+                        {insights.months.length > 1 && <MonthRows months={insights.months} today={today} />}
+                    </>
+                )}
+                {view === "items" && <ItemRanks ranks={ranks} status={items.status} onRetry={items.retry} />}
+                {view === "xp" && (
+                    <Ledger key={account} account={account} today={today} totalXp={levelLoaded ? levelInfo.totalXp : null} />
+                )}
             </DayLayout>
         </Page>
     );

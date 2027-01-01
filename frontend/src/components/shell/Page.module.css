@@ -33,3 +33,7 @@
         padding-block: var(--s-6) calc(var(--s-16) + var(--s-2));
     }
 }
+
+nav + .page {
+    padding-top: var(--s-5);
+}

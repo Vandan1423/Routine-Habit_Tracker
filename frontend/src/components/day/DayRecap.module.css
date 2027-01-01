@@ -3,49 +3,24 @@
     overflow: hidden;
 }
 
-/* The one filled surface on Today: quieter than a card, and gone once it has been read */
 .recap {
-    margin-top: var(--s-6);
-    padding: var(--s-3) 14px;
+    margin-top: var(--s-2);
+    padding: 0 var(--s-3);
     border-radius: var(--r-3);
     background: var(--fill);
 }
 
-.head,
-.body {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--s-4);
-}
-
 .label {
+    padding-block: 11px;
+    cursor: pointer;
     color: var(--ink-2);
-    font-size: var(--fs-caption);
+    font-size: var(--fs-meta);
     line-height: var(--lh-meta);
     font-weight: var(--fw-medium);
 }
 
-/* Sits in the corner without making the heading's line any taller */
 .recap .dismiss {
-    flex: none;
-    margin: -5px -8px -5px 0;
-    color: var(--ink-2);
-}
-
-/* The surface is already the colour a quiet button turns when pointed at */
-@media (hover: hover) {
-    .recap .dismiss:hover {
-        background: var(--fill-strong);
-    }
-}
-
-.recap .dismiss:active {
-    background: var(--fill-strong);
-}
-
-.body {
-    margin-top: 2px;
+    margin: 4px 0 4px -8px;
 }
 
 .text {
@@ -55,7 +30,7 @@
 }
 
 .loss {
-    flex: none;
+    float: right;
     color: var(--loss);
     font-weight: var(--fw-medium);
 }
@@ -86,11 +61,4 @@
 
 .cost {
     color: var(--loss);
-}
-
-/* bp: phone */
-@media (max-width: 699.98px) {
-    .recap {
-        margin-top: var(--s-5);
-    }
 }

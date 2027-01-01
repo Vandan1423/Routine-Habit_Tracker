@@ -26,12 +26,14 @@
     display: flow-root;
 }
 
-/* ── One goal: a stretch of the page under a hairline, not a card ── */
+/* Goal and milestone progress */
 
 .goal {
-    margin-top: var(--s-8);
-    padding-top: var(--s-6);
-    border-top: 1px solid var(--line);
+    margin-top: var(--s-4);
+    padding: var(--s-4);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--panel-radius);
 }
 
 .goalHead {
@@ -78,7 +80,8 @@
 /* The milestones as the app draws any progress: a mark for each, filled as it is passed */
 .goal .strip {
     display: flex;
-    max-width: 320px;
+    --accent: var(--data);
+    max-width: 100%;
     margin-top: var(--s-4);
 }
 

@@ -1,7 +1,7 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Brand from "./Brand";
 import LevelIndicator from "./LevelIndicator";
-import { DESTINATIONS, HOME_PATH } from "./navigation";
+import { MAIN, mainFor, HOME_PATH } from "./navigation";
 import UserMenu from "./UserMenu";
 import Icon from "../ui/Icon";
 import IconButton from "../ui/IconButton";
@@ -10,16 +10,11 @@ import Tooltip from "../ui/Tooltip";
 import useAuth from "../../hooks/useAuth";
 import useCommands from "../../hooks/useCommands";
 import useMediaQuery from "../../hooks/useMediaQuery";
-import useStandaloneApp, { reloadApp } from "../../hooks/useStandaloneApp";
+import { reloadApp } from "../../hooks/useStandaloneApp";
 import { APP_NAME } from "../../lib/app";
 import { cx } from "../../lib/cx";
 import { KEYS } from "../../lib/shortcuts";
 import styles from "./Sidebar.module.css";
-
-// The screens in the groups they are shown in, each after a gap: what is done, what is looked back on, the rest
-const GROUPS = [...new Set(DESTINATIONS.map((destination) => destination.group))].map((group) =>
-    DESTINATIONS.filter((destination) => destination.group === group),
-);
 
 /**
  * The navigation beside every screen on anything wider than a phone: the name, the way into the command
@@ -33,8 +28,7 @@ const Sidebar = ({ folded = false, onFold }) => {
     const isRail = isTablet || folded;
     const { levelInfo, levelLoaded } = useAuth();
     const { openMenu, preloadMenu } = useCommands();
-    // Opened from the Home Screen there is no browser to reload with: the sidebar offers it
-    const standalone = useStandaloneApp();
+    const current = mainFor(useLocation().pathname);
 
     const fold = onFold && (
         <Tooltip label={folded ? "Unfold sidebar" : "Fold sidebar"} shortcut={KEYS.sidebar} side={isRail ? "right" : "bottom"}>
@@ -52,7 +46,7 @@ const Sidebar = ({ folded = false, onFold }) => {
     return (
         <aside className={cx(styles.side, isRail && styles.rail)}>
             <div className={styles.head}>
-                <Link to={HOME_PATH} className={styles.brand} aria-label={`${APP_NAME}: go to Today`}>
+                <Link to={HOME_PATH} className={styles.brand} aria-label={`${APP_NAME}: go to Dashboard`}>
                     <Brand markOnly={isRail} />
                 </Link>
                 {fold}
@@ -79,39 +73,32 @@ const Sidebar = ({ folded = false, onFold }) => {
             </Tooltip>
 
             <nav className={styles.nav} aria-label="Main">
-                {GROUPS.map((group) => (
-                    <ul key={group[0].id} className={styles.group}>
-                        {group.map((destination) => (
-                            <li key={destination.id}>
-                                <Tooltip label={destination.label} side="right" disabled={!isRail}>
-                                    <NavLink
-                                        to={destination.path}
-                                        className={styles.item}
-                                        onPointerEnter={destination.preload}
-                                        onFocus={destination.preload}
-                                    >
-                                        <Icon name={destination.icon} size={isRail ? 20 : 16} />
-                                        <span className={isRail ? "visually-hidden" : undefined}>
-                                            {destination.label}
-                                        </span>
-                                    </NavLink>
-                                </Tooltip>
-                            </li>
-                        ))}
-                    </ul>
-                ))}
-                {standalone && (
-                    <ul className={styles.group}>
-                        <li>
-                            <Tooltip label="Refresh" side="right" disabled={!isRail}>
-                                <button type="button" className={styles.item} onClick={reloadApp}>
-                                    <Icon name="refresh" size={isRail ? 20 : 16} />
-                                    <span className={isRail ? "visually-hidden" : undefined}>Refresh</span>
-                                </button>
+                <ul className={styles.group}>
+                    {MAIN.map((destination) => (
+                        <li key={destination.id}>
+                            <Tooltip label={destination.label} side="right" disabled={!isRail}>
+                                <Link
+                                    to={destination.path}
+                                    aria-current={current === destination ? "page" : undefined}
+                                    className={styles.item}
+                                    onPointerEnter={destination.preload}
+                                    onFocus={destination.preload}
+                                >
+                                    <Icon name={destination.icon} size={isRail ? 20 : 16} />
+                                    <span className={isRail ? "visually-hidden" : undefined}>{destination.label}</span>
+                                </Link>
                             </Tooltip>
                         </li>
-                    </ul>
-                )}
+                    ))}
+                    <li>
+                        <Tooltip label="Refresh" side="right" disabled={!isRail}>
+                            <button type="button" className={styles.item} onClick={reloadApp}>
+                                <Icon name="refresh" size={isRail ? 20 : 16} />
+                                <span className={isRail ? "visually-hidden" : undefined}>Refresh</span>
+                            </button>
+                        </Tooltip>
+                    </li>
+                </ul>
             </nav>
 
             <LevelIndicator

@@ -17,8 +17,8 @@ export const ChartSkeleton = ({ height }) => (
  */
 const ExpensesSkeleton = ({ chartHeight }) => (
     <div aria-hidden="true">
-        <div className={styles.summary}>
-            <Skeleton variant="text" width="min(42ch, 92%)" />
+        <div style={{ marginTop: 16 }}>
+            <Skeleton width="100%" height={235} />
         </div>
         <div className={styles.section}>
             <SectionHeader className={styles.head} as="div" title={<Skeleton variant="text" width="9ch" />} />

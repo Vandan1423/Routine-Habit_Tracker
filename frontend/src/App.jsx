@@ -101,6 +101,7 @@ function App() {
                         <Route path="/expenses/:month?" element={<ExpensesPage />} />
                         <Route path="/archive" element={<ArchivePage />} />
                         <Route path="/trash" element={<TrashPage />} />
+                        <Route path="/profile" element={<SettingsPage profile />} />
                         <Route path="/settings" element={<SettingsPage />} />
                     </Route>
 

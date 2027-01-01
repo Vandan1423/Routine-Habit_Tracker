@@ -33,7 +33,9 @@ const useDayFolds = (day, date, memory, setMemory) => {
 
     const chosen = memory.folds?.date === date ? memory.folds.blocks : NONE_CHOSEN;
 
-    const isFolded = (block) => chosen[block.id] ?? (closed && block.sealed);
+    // On a busy day start with the next actionable block open. A manual choice always wins.
+    const [initialBlock] = useState(() => day.total > 6 ? day.next?.item.block : null);
+    const isFolded = (block) => chosen[block.id] ?? (closed ? block.sealed : Boolean(initialBlock && block.id !== initialBlock));
 
     const fold = useCallback(
         (block, folded) =>

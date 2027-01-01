@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
-import { DESTINATIONS } from "./navigation";
+import { MORE } from "./navigation";
 import Icon from "../ui/Icon";
 import Menu from "../ui/Menu";
 import useAuth from "../../hooks/useAuth";
@@ -10,17 +10,10 @@ import { displayNameOf } from "../../lib/person";
 import { goKey, KEYS } from "../../lib/shortcuts";
 import styles from "./UserMenu.module.css";
 
-const SETTINGS = DESTINATIONS.find((destination) => destination.id === "settings");
-
-/**
- * The signed-in person at the foot of the sidebar. Pressing it opens the few things that belong to the
- * account rather than to a screen: its settings, the list of shortcuts, and signing out.
- * compact: only the disc, for the narrow rail
- */
 const UserMenu = ({ compact = false }) => {
     const navigate = useNavigate();
-    const { user, logout } = useAuth();
-    const { openShortcuts } = useCommands();
+    const { user } = useAuth();
+    const { openMenu } = useCommands();
 
     const name = displayNameOf(user);
     const email = user?.email && user.email !== name ? user.email : null;
@@ -53,20 +46,19 @@ const UserMenu = ({ compact = false }) => {
                 {email && <span className={styles.whoEmail}>{email}</span>}
             </div>
             <Menu.Separator />
-            <Menu.Item
-                icon={SETTINGS.icon}
-                shortcut={goKey(SETTINGS)}
-                onPointerEnter={SETTINGS.preload}
-                onSelect={() => navigate(SETTINGS.path)}
-            >
-                Settings
-            </Menu.Item>
-            <Menu.Item icon="keyboard" shortcut={KEYS.help} onSelect={openShortcuts}>
-                Keyboard shortcuts
-            </Menu.Item>
-            <Menu.Separator />
-            <Menu.Item icon="sign-out" onSelect={() => logout()}>
-                Sign out
+            {MORE.map((item) => (
+                <Menu.Item
+                    key={item.id}
+                    icon={item.icon}
+                    shortcut={goKey(item)}
+                    onPointerEnter={item.preload}
+                    onSelect={() => navigate(item.path)}
+                >
+                    {item.label}
+                </Menu.Item>
+            ))}
+            <Menu.Item icon="search" shortcut={KEYS.menu} onSelect={openMenu}>
+                Jump to
             </Menu.Item>
         </Menu>
     );

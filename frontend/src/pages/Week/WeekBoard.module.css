@@ -317,3 +317,17 @@ a.standing {
         justify-content: flex-start;
     }
 }
+
+@media (max-width: 699.98px) {
+    .day { padding-block: 10px; }
+    .dayHead {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+        align-items: center;
+        margin-bottom: 0;
+        gap: var(--s-2);
+    }
+    .dayHead .standing { margin-top: 0; --accent: var(--data); }
+    .day .quiet { display: none; }
+    .tray { margin-top: var(--s-4); }
+}

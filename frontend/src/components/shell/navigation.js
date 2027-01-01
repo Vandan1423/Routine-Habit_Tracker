@@ -14,87 +14,42 @@ import {
 } from "../../routes/pages";
 import { ARCHIVE_PATH, GOALS_PATH, TODO_PATH, TRASH_PATH, WEEK_PATH } from "../../lib/places";
 
-/**
- * The screens the navigation leads to, in the order they are shown.
- *
- * path: where it lives. Anything under it counts as being there.
- * icon: a name from the app's icon set
- * key: the letter that goes there from the keyboard, pressed after G (see lib/shortcuts.js)
- * group: which run of the sidebar it sits in: what is done (1), what is looked back on (2), the rest (3).
- *        A gap separates one group from the next.
- * primary: has a place of its own in the phone's tab bar. The others sit under "More" there.
- * preload: starts downloading the screen, called when its link is hovered or focused
- */
-export const DESTINATIONS = [
-    { id: "today", label: "Today", path: "/today", icon: "today", key: "t", group: 1, primary: true, preload: TodayPage.preload },
-    { id: "todo", label: "To-do", path: TODO_PATH, icon: "todo", key: "d", group: 1, primary: true, preload: TodoPage.preload },
-    { id: "goals", label: "Goals", path: GOALS_PATH, icon: "goal", key: "g", group: 1, primary: false, preload: GoalsPage.preload },
+// Keep the individual paths for saved links, keyboard shortcuts and Jump to.
+// Each section is a single destination in the main navigation.
+export const DASHBOARD = [
+    { id: "today", label: "Today", path: "/today", icon: "today", key: "t", preload: TodayPage.preload },
     {
-        id: "plan",
-        label: "Plan",
-        path: "/plan",
-        icon: "plan",
-        key: "p",
-        group: 1,
-        primary: false,
-        preload: () => {
-            PlanPage.preload();
-            ItemPage.preload();
-        },
+        id: "plan", label: "Plan", path: "/plan", icon: "plan", key: "p",
+        preload: () => { PlanPage.preload(); ItemPage.preload(); },
     },
-    { id: "week", label: "Week", path: WEEK_PATH, icon: "calendar", key: "w", group: 1, primary: false, preload: WeekPage.preload },
-    {
-        id: "insights",
-        label: "Insights",
-        path: "/insights",
-        icon: "insights",
-        key: "i",
-        group: 2,
-        primary: true,
-        preload: InsightsPage.preload,
-    },
-    {
-        id: "history",
-        label: "History",
-        path: "/history",
-        icon: "history",
-        key: "h",
-        group: 2,
-        primary: false,
-        preload: HistoryPage.preload,
-    },
-    {
-        id: "expenses",
-        label: "Expenses",
-        path: "/expenses",
-        icon: "expenses",
-        key: "e",
-        group: 2,
-        primary: true,
-        preload: ExpensesPage.preload,
-    },
-    {
-        id: "archive",
-        label: "Archive",
-        path: ARCHIVE_PATH,
-        icon: "archive",
-        key: "a",
-        group: 3,
-        primary: false,
-        preload: ArchivePage.preload,
-    },
-    { id: "trash", label: "Trash", path: TRASH_PATH, icon: "trash", key: "r", group: 3, primary: false, preload: TrashPage.preload },
-    {
-        id: "settings",
-        label: "Settings",
-        path: "/settings",
-        icon: "settings",
-        key: "s",
-        group: 3,
-        primary: false,
-        preload: SettingsPage.preload,
-    },
+    { id: "week", label: "Week", path: WEEK_PATH, icon: "calendar", key: "w", preload: WeekPage.preload },
+    { id: "insights", label: "Insights", path: "/insights", icon: "insights", key: "i", preload: InsightsPage.preload },
+    { id: "history", label: "History", path: "/history", icon: "history", key: "h", preload: HistoryPage.preload },
+    { id: "archive", label: "Archive", path: ARCHIVE_PATH, icon: "archive", key: "a", preload: ArchivePage.preload },
 ];
+
+export const TASKS = [
+    { id: "goals", label: "Goals", path: GOALS_PATH, icon: "goal", key: "g", preload: GoalsPage.preload },
+    { id: "todo", label: "To-do", path: TODO_PATH, icon: "todo", key: "d", preload: TodoPage.preload },
+];
+
+export const MORE = [
+    { id: "profile", label: "Profile", path: "/profile", icon: "user", key: "u", preload: SettingsPage.preload },
+    { id: "trash", label: "Trash", path: TRASH_PATH, icon: "trash", key: "r", preload: TrashPage.preload },
+    { id: "settings", label: "Settings", path: "/settings", icon: "settings", key: "s", preload: SettingsPage.preload },
+];
+
+const expenses = { id: "expenses", label: "Expenses", path: "/expenses", icon: "expenses", key: "e", preload: ExpensesPage.preload };
+export const DESTINATIONS = [...DASHBOARD, expenses, ...TASKS, ...MORE];
+export const MAIN = [
+    { ...DASHBOARD[0], label: "Dashboard", icon: "dashboard", tabs: DASHBOARD },
+    expenses,
+    { ...TASKS[0], label: "Goals & To-do", tabs: TASKS },
+];
+export const mainFor = (pathname) => {
+    const current = destinationFor(pathname);
+    return MAIN.find((item) => item === current || item.tabs?.includes(current));
+};
 
 export const HOME_PATH = "/today";
 

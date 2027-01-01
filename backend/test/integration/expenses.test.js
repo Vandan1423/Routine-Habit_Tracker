@@ -49,6 +49,55 @@ describe("expenses, month by month", { skip: skipWithoutDatabase }, () => {
         return { client, accounts, log, get: async (path) => (await client.get(path)).body };
     };
 
+    it("keeps separate bank and cash ledgers, including both ends of a transfer", async () => {
+        const { client, accounts, log, get } = await setup();
+        const [bank, cash] = accounts;
+        const added = await client.post("/expenses/accounts", { name: "Savings", openingBalance: 1500 });
+        assert.equal(added.status, 201, added.text);
+        const id = added.body.account._id;
+        assert.equal(added.body.account.type, "bank");
+        assert.equal((await client.post("/expenses/accounts", { name: " savings " })).status, 409);
+        assert.equal((await client.post("/expenses/accounts", { openingBalance: 10 })).status, 400);
+        assert.equal((await client.put(`/expenses/accounts/${id}`, { name: "Salary" })).status, 200);
+        await log({ amount: 500, accountId: bank._id, description: "Other bank" });
+        await log({ amount: 35, accountId: cash._id, description: "Coins" });
+        await log({ amount: 40, accountId: id, category: "Travel", placeName: "Bus" });
+        await log({ amount: 70, accountId: id, transactionDate: `${lastMonth}-01` });
+        await log({ type: "income", amount: 200, accountId: id });
+        await log({ type: "transfer", amount: 50, accountId: id, transferToAccountId: cash._id });
+        await client.post("/expenses/subscriptions", { name: "News", amount: 20, accountId: id });
+        await client.post("/expenses/subscriptions", { name: "Milk", amount: 30, accountId: cash._id });
+
+        const filter = `month=${thisMonth}&accountId=${id}`;
+        const summary = await get(`/expenses/summary?${filter}`);
+        assert.equal(summary.selectedAccountId, id);
+        assert.equal(summary.accounts.length, 3);
+        assert.equal(summary.accounts.find((a) => a._id === id).currentBalance, 1540);
+        assert.equal(summary.monthExpensesTotal, 40);
+        assert.equal(summary.monthIncomeTotal, 200);
+        assert.deepEqual(summary.monthSeries.slice(-2).map((item) => item.total), [70, 40]);
+        assert.deepEqual(summary.categoryTotals, [{ category: "Travel", total: 40 }]);
+        assert.deepEqual(summary.monthPlaceTotals, [{ name: "Bus", total: 40, count: 1 }]);
+        assert.deepEqual(summary.subscriptions.map((s) => s.name), ["News"]);
+        const page = await get(`/expenses/transactions?${filter}&limit=1&offset=1`);
+        assert.equal(page.transactions.length, 1);
+        assert.equal(page.total, 3);
+        const csv = (await client.get(`/expenses/export?${filter}`)).text;
+        assert.match(csv, /Salary/);
+        assert.doesNotMatch(csv, /Coins|Other bank/);
+        const pocket = await get(`/expenses/summary?accountId=${cash._id}`);
+        assert.equal(pocket.monthExpensesTotal, 35);
+        assert.equal(pocket.monthIncomeTotal, 0);
+        assert.equal(pocket.recentTransactions.length, 2);
+        assert.equal((await get("/expenses/summary")).monthExpensesTotal, 575);
+
+        const other = await setup();
+        for (const path of ["transactions", "summary", "export"]) {
+            assert.equal((await other.client.get(`/expenses/${path}?${filter}`)).status, 404);
+            assert.equal((await client.get(`/expenses/${path}?accountId=bad`)).status, 400);
+        }
+    });
+
     describe("the summary", () => {
         it("is for the month today is in when no month is asked for", async () => {
             const { log, get } = await setup();

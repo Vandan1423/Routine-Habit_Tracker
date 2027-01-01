@@ -1,0 +1,68 @@
+.frame {
+    padding: var(--s-6) var(--gutter) 0;
+    container-type: inline-size;
+}
+
+.tabs {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    max-width: var(--reading);
+    margin-inline: auto;
+    background: var(--paper-side);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.tabs .link {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border-radius: var(--r-3);
+    font-size: var(--fs-control);
+    font-weight: 550;
+    color: var(--ink-2);
+}
+
+.tabs .link:hover {
+    color: var(--ink);
+}
+
+.tabs .link[aria-current="page"] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+@container (min-width: 952px) {
+    .tabs {
+        max-width: calc(var(--reading) + var(--aside) + var(--s-16));
+    }
+}
+
+@media (max-width: 699.98px) {
+    .frame {
+        padding: var(--s-3) max(8px, calc(var(--gutter) - 6px)) 0;
+    }
+}
+
+@container (max-width: 540px) {
+    .tabs .link {
+        flex-direction: column;
+        gap: 3px;
+        min-height: 48px;
+        font-size: clamp(0.66rem, 3.2cqi, 0.78rem);
+        line-height: 1.2;
+    }
+
+    .tabs .link:nth-last-child(2):first-child,
+    .tabs .link:nth-child(2):last-child {
+        flex-direction: row;
+        flex-basis: 50%;
+        min-height: 38px;
+        gap: var(--s-2);
+        font-size: var(--fs-body);
+    }
+}

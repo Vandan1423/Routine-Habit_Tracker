@@ -171,7 +171,8 @@ export const buildExpenseMonth = ({ summary, transactions = [], total, hidden = 
         opening: Number(account.openingBalance) || 0,
         source: account,
     }));
-    const currency = summary.accounts?.[0]?.currency || DEFAULT_CURRENCY;
+    const selected = accounts.find((account) => account.id === summary.selectedAccountId);
+    const currency = selected?.source.currency || summary.accounts?.[0]?.currency || DEFAULT_CURRENCY;
 
     const entries = transactions
         .filter((transaction) => !hidden.has(transaction._id))
@@ -246,7 +247,8 @@ export const buildExpenseMonth = ({ summary, transactions = [], total, hidden = 
         previousToDate: summary.previousMonthToDate ?? null,
 
         accounts,
-        balance: accounts.reduce((sum, account) => sum + account.balance, 0),
+        selected,
+        balance: selected?.balance ?? accounts.reduce((sum, account) => sum + account.balance, 0),
 
         // The lines read so far, and how many the month has in all
         entries,
@@ -290,6 +292,10 @@ export const monthBounds = ({ today, firstMonth, lastMonth }) => {
 };
 
 // ── A transaction shown before the server has answered for it ──
+
+const inLedger = (summary, entry) => !summary.selectedAccountId ||
+    idOf(entry.account) === summary.selectedAccountId ||
+    (entry.type === "transfer" && idOf(entry.transferToAccount) === summary.selectedAccountId);
 
 const round = (amount) => Math.round(amount * 100) / 100;
 
@@ -365,6 +371,8 @@ export const countTransaction = (summary, transaction, sign = 1) => {
 
     const next = { ...summary, accounts: (summary.accounts ?? []).map(balanceOf) };
 
+    if (!inLedger(summary, transaction)) return next;
+
     if (sign > 0 && month) {
         next.firstMonth = summary.firstMonth && summary.firstMonth < month ? summary.firstMonth : month;
         next.lastMonth = summary.lastMonth && summary.lastMonth > month ? summary.lastMonth : month;
@@ -423,7 +431,7 @@ export const withTransaction = (held, now, was = null) => {
     const others = held.transactions.filter((entry) => entry._id !== now._id && entry._id !== was?._id);
     const listed = held.transactions.length - others.length;
 
-    if (!inMonth(now)) {
+    if (!inMonth(now) || !inLedger(summary, now)) {
         return { ...held, summary, transactions: others, total: Math.max(0, (held.total ?? 0) - listed) };
     }
 
@@ -473,7 +481,7 @@ export const withSubscription = (held, subscription, instead = subscription._id)
         ...held.summary,
         subscriptions: [
             ...(held.summary.subscriptions ?? []).filter((entry) => entry._id !== subscription._id && entry._id !== instead),
-            subscription,
+            ...(inLedger(held.summary, subscription) ? [subscription] : []),
         ],
     },
 });

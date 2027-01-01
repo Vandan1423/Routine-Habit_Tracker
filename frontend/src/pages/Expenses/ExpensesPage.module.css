@@ -3,17 +3,6 @@
     composes: header from "../../components/day/DayHeader.module.css";
 }
 
-.text {
-    composes: text from "../../components/day/DayHeader.module.css";
-}
-
-.eyebrow {
-    composes: eyebrow from "../../components/day/DayHeader.module.css";
-    /* Holds its line until the accounts are known */
-    white-space: pre-wrap;
-}
-
-/* The interface's own face. Only a date is set in the serif. */
 .title {
     font-size: var(--fs-figure);
     line-height: calc(var(--fs-date) * var(--lh-date));
@@ -32,7 +21,7 @@
     align-items: center;
     gap: var(--s-1);
     min-height: var(--control-sm);
-    margin-top: var(--s-6);
+    margin-block: var(--s-3);
 }
 
 .month {
@@ -45,21 +34,6 @@
 .months button:disabled {
     opacity: 0.35;
     pointer-events: none;
-}
-
-/* The month in a sentence, before anything is drawn */
-.summary {
-    display: flow-root;
-    margin-top: var(--s-3);
-    color: var(--ink-2);
-    font-size: var(--fs-item);
-    line-height: var(--lh-item);
-    text-wrap: pretty;
-}
-
-.summary b {
-    color: var(--ink);
-    font-weight: var(--fw-medium);
 }
 
 /* ── A part of the screen: a small heading with a hairline, then its lines ── */
@@ -181,7 +155,8 @@
 }
 
 .income {
-    font-weight: var(--fw-medium);
+    color: var(--data);
+    font-weight: var(--fw-semibold);
 }
 
 /* ── Subscriptions ── */
@@ -256,29 +231,97 @@
     color: var(--late);
 }
 
-/* ── Beside the column ── */
-
-.heading {
-    composes: heading from "../../components/day/WeekAside.module.css";
+.workspace {
+    max-width: calc(var(--reading) + var(--aside) + var(--s-16));
+    margin-inline: auto;
+    container-type: inline-size;
 }
 
-.under {
-    margin-top: var(--s-2);
-    /* The button's own padding, so its words line up with the facts above */
-    margin-inline-start: -9px;
+.workspace .header { align-items: center; }
+
+.overview, .breakdown {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
 }
 
-/* bp: phone */
-@media (max-width: 699.98px) {
-    .header {
-        align-items: center;
+.trend {
+    min-width: 0;
+    display: grid;
+    align-content: center;
+    padding: var(--s-4);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--panel-radius);
+    --accent: var(--data);
+    --fill: color-mix(in srgb, var(--data) 13%, transparent);
+}
+
+.trend h2 {
+    font-size: var(--fs-body);
+    font-weight: 600;
+}
+
+.views {
+    display: flex;
+    gap: 3px;
+    margin-top: var(--s-5);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--paper-side);
+}
+
+.views button {
+    flex: 1 1 auto;
+    color: var(--ink-2);
+    text-align: center;
+    font-weight: 600;
+    font-size: var(--fs-control);
+    border-radius: 8px;
+    min-height: 40px;
+}
+
+.views button[aria-pressed="true"] {
+    color: var(--on-accent);
+    background: var(--accent);
+}
+
+.due {
+    display: inline-block;
+    background: var(--panel-gold);
+    color: var(--panel);
+    padding-inline: 4px;
+    margin-left: 4px;
+    border-radius: var(--r-full);
+    font-size: var(--fs-micro);
+}
+
+.allLimits {
+    margin-top: var(--s-6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    color: var(--ink-2);
+}
+
+.breakdown { --accent: var(--data); }
+
+@container (min-width: 740px) {
+    .overview:has(.trend), .breakdown:has(section + section) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        gap: var(--s-6);
     }
 
-    .state {
-        margin-top: var(--s-8);
+    .breakdown:has(section + section) {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     }
+}
 
-    .months {
-        margin-top: var(--s-5);
-    }
+@container (max-width: 400px) {
+    .views button { font-size: var(--fs-caption); }
+    .trend { padding: var(--s-3); }
+    .trend .picture { margin-top: var(--s-2); }
 }

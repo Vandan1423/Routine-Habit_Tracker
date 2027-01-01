@@ -291,26 +291,29 @@ const WeekPage = () => {
                     </div>
                 )}
 
-                <div className={styles.top}>
-                    <WeekFocus
-                        focus={record.week.focus}
-                        goals={(goals.data?.goals ?? []).filter((goal) => !goal.reachedAt)}
-                        onSave={(focus) => record.save({ focus })}
-                        onAdd={(title) => record.addFocus(title, record.week.focus)}
-                    />
-                    <section className={styles.notes} aria-labelledby="week-notes">
-                        <h2 id="week-notes" className={styles.heading}>
-                            Notes
-                        </h2>
-                        <SavedText
-                            label={<span className="visually-hidden">Notes for the week</span>}
-                            placeholder={NOTES_PLACEHOLDER}
-                            rows={4}
-                            value={record.week.notes}
-                            onSave={(notes) => record.save({ notes })}
+                <details className={styles.fold}>
+                    <summary>Focus and notes</summary>
+                    <div className={styles.top}>
+                        <WeekFocus
+                            focus={record.week.focus}
+                            goals={(goals.data?.goals ?? []).filter((goal) => !goal.reachedAt)}
+                            onSave={(focus) => record.save({ focus })}
+                            onAdd={(title) => record.addFocus(title, record.week.focus)}
                         />
-                    </section>
-                </div>
+                        <section className={styles.notes} aria-labelledby="week-notes">
+                            <h2 id="week-notes" className={styles.heading}>
+                                Notes
+                            </h2>
+                            <SavedText
+                                label={<span className="visually-hidden">Notes for the week</span>}
+                                placeholder={NOTES_PLACEHOLDER}
+                                rows={4}
+                                value={record.week.notes}
+                                onSave={(notes) => record.save({ notes })}
+                            />
+                        </section>
+                    </div>
+                </details>
 
                 <div className={styles.days}>
                     {view === "hours" ? (
@@ -346,16 +349,24 @@ const WeekPage = () => {
                     onAdd={(title) => todos.addTodo(title)}
                 />
 
-                <WeekTracker rows={rows} days={week.days} />
+                {rows.length > 0 && (
+                    <details className={styles.fold}>
+                        <summary>Habit and routine tracker</summary>
+                        <WeekTracker rows={rows} days={week.days} />
+                    </details>
+                )}
 
                 {week.when !== "ahead" && (
-                    <WeekReview
-                        week={week}
-                        record={record.week}
-                        onSave={record.save}
-                        unfinished={unfinished}
-                        onMoveOn={moveOn}
-                    />
+                    <details className={styles.fold}>
+                        <summary>Weekly review</summary>
+                        <WeekReview
+                            week={week}
+                            record={record.week}
+                            onSave={record.save}
+                            unfinished={unfinished}
+                            onMoveOn={moveOn}
+                        />
+                    </details>
                 )}
             </div>
             <TodoPlanDialog request={planning} onClose={() => setPlanning(null)} />

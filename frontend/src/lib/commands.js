@@ -72,7 +72,7 @@ export const buildCommands = ({
             label: destination.label,
             icon: destination.icon,
             keys: goKey(destination),
-            keywords: "go to open screen page",
+            keywords: destination.id === "today" ? "dashboard home today" : "go to open screen page",
             action: { type: "go", path: destination.path },
         }));
 

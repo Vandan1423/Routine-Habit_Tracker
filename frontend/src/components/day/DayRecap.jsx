@@ -21,19 +21,12 @@ const DayRecap = ({ recap, onDismiss }) => (
     <AnimatePresence initial={false}>
         {recap && (
             <m.div key="recap" className={styles.frame} exit={{ height: 0, opacity: 0 }}>
-                <section className={styles.recap} aria-label="Recap">
-                    <header className={styles.head}>
-                        <h2 className={styles.label}>{recap.label}</h2>
-                        <Button variant="ghost" size="sm" className={styles.dismiss} onClick={onDismiss}>
-                            Dismiss
-                        </Button>
-                    </header>
-                    <div className={styles.body}>
-                        <p className={styles.text}>{recap.text}</p>
-                        {recap.loss > 0 && (
-                            <p className={styles.loss}>{lost(recap.loss)}&nbsp;XP</p>
-                        )}
-                    </div>
+                <details className={styles.recap}>
+                    <summary className={styles.label}>
+                        {recap.label}
+                        {recap.loss > 0 && <span className={styles.loss}>{lost(recap.loss)}&nbsp;XP</span>}
+                    </summary>
+                    <p className={styles.text}>{recap.text}</p>
                     {recap.rows.length > 0 && (
                         <ul className={styles.days}>
                             {recap.rows.map((row) => (
@@ -50,7 +43,10 @@ const DayRecap = ({ recap, onDismiss }) => (
                             ))}
                         </ul>
                     )}
-                </section>
+                    <Button variant="ghost" size="sm" className={styles.dismiss} onClick={onDismiss}>
+                        Dismiss
+                    </Button>
+                </details>
             </m.div>
         )}
     </AnimatePresence>

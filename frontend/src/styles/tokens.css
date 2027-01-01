@@ -155,7 +155,7 @@
     /* ── Shell: the navigation around every screen ── */
     --side-w: 232px; /* the sidebar, desktop */
     --rail-w: 60px; /* the icon rail, tablet */
-    --tabbar-h: 52px; /* the bottom tabs, phone. The home indicator's inset is added below it. */
+    --tabbar-h: 60px; /* the bottom tabs, phone. The home indicator's inset is added below it. */
     --gutter: 48px; /* between the edge of a screen and what is on it */
     --reading: 640px; /* the widest a column of text or a list runs */
     --aside: 248px; /* the quiet column beside it on a wide screen */
@@ -227,4 +227,21 @@
         --row: 54px; /* the title sits over its meta line */
         --fs-row: 1rem; /* 16 */
     }
+}
+
+/* Shared high-contrast surfaces for daily progress and account balances. */
+:root {
+    --panel: #193e37;
+    --panel-ink: #fffdf6;
+    --panel-soft: #c5dad3;
+    --panel-sage: #93d7b7;
+    --panel-gold: #ffca76;
+    --panel-line: #35574f;
+    --panel-radius: 18px;
+    --data: #287564;
+}
+:root[data-theme="dark"] {
+    --panel: #153730;
+    --panel-line: #34534c;
+    --data: #83d1b6;
 }

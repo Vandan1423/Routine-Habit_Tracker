@@ -1,5 +1,7 @@
 import express from "express";
 import {
+    createBank,
+    selectAccount,
     createSubscription,
     createTransaction,
     deleteSubscription,
@@ -20,6 +22,7 @@ import { protect } from "../middlewares/authMiddleware.js";
 import { validate } from "../middlewares/validationMiddleware.js";
 import { idParam } from "../Schema/CommonSchema.js";
 import {
+    createBankSchema,
     createSubscriptionSchema,
     createTransactionSchema,
     monthQuerySchema,
@@ -35,10 +38,11 @@ const router = express.Router();
 
 router.use(protect);
 
-router.get("/summary", validate({ query: monthQuerySchema }), getSummary);
+router.get("/summary", validate({ query: monthQuerySchema }), selectAccount, getSummary);
 router.get("/accounts", getAccounts);
+router.post("/accounts", validate({ body: createBankSchema }), createBank);
 router.put("/accounts/:id", validate({ params: idParam, body: updateAccountSchema }), updateAccount);
-router.get("/transactions", validate({ query: transactionListQuerySchema }), listTransactions);
+router.get("/transactions", validate({ query: transactionListQuerySchema }), selectAccount, listTransactions);
 router.post("/transactions", validate({ body: createTransactionSchema }), createTransaction);
 router.put("/transactions/:id", validate({ params: idParam, body: updateTransactionSchema }), updateTransaction);
 router.delete("/transactions/:id", validate({ params: idParam }), deleteTransaction);
@@ -49,6 +53,6 @@ router.delete("/subscriptions/:id", validate({ params: idParam }), deleteSubscri
 router.get("/places", validate({ query: placesQuerySchema }), listKnownPlaces);
 router.get("/budgets", listBudgets);
 router.post("/budgets", validate({ body: upsertBudgetSchema }), upsertBudget);
-router.get("/export", validate({ query: monthQuerySchema }), exportMonthlyCsv);
+router.get("/export", validate({ query: monthQuerySchema }), selectAccount, exportMonthlyCsv);
 
 export default router;

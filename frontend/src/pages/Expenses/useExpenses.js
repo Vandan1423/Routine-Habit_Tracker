@@ -61,17 +61,18 @@ const changed = (list, id, fields) => list.map((member) => (member._id === id ? 
  * month: "YYYY-MM". onShowMonth(month): the reader asked to be taken to another month (from a toast).
  * Returns { model, status, retry }, showEarlier with readingEarlier (it is under way), and the changes.
  */
-const useExpenses = (month, { onShowMonth } = {}) => {
+const useExpenses = (month, { onShowMonth, accountId } = {}) => {
     const { user } = useAuth();
     const account = user?._id ?? user?.id ?? user?.email ?? "account";
 
     // How many pages of this month's transactions have been asked for. Reading the month again reads as many.
-    const [asked, setAsked] = useState({ month, pages: 1 });
-    const pages = asked.month === month ? asked.pages : 1;
+    const ledgerKey = `expenses:${account}:${month}:${accountId ?? "all"}`;
+    const [asked, setAsked] = useState({ ledgerKey, pages: 1 });
+    const pages = asked.ledgerKey === ledgerKey ? asked.pages : 1;
     const [readingEarlier, setReadingEarlier] = useState(false);
 
-    const { data, status, retry, update } = useFetched(`expenses:${account}:${month}`, () =>
-        expenseService.getMonth(month, pages),
+    const { data, status, retry, update } = useFetched(ledgerKey, () =>
+        expenseService.getMonth(month, pages, accountId),
     );
 
     // What the forms have sent and the server has not answered for yet: { key, lay }, where lay(held)
@@ -176,13 +177,13 @@ const useExpenses = (month, { onShowMonth } = {}) => {
         setReadingEarlier(true);
 
         try {
-            const page = await expenseService.getTransactions(month, pages);
+            const page = await expenseService.getTransactions(month, pages, accountId);
             update((held) => ({
                 ...held,
                 transactions: joinPages(held.transactions, page.transactions ?? []),
                 total: page.total ?? held.total,
             }));
-            setAsked({ month, pages: pages + 1 });
+            setAsked({ ledgerKey, pages: pages + 1 });
         } catch (error) {
             toast.error(failureWords(error, "The earlier ones didn’t load. Check your connection and try again."));
         } finally {
@@ -360,28 +361,22 @@ const useExpenses = (month, { onShowMonth } = {}) => {
 
     // ── Accounts ──
 
-    /**
-     * Sets what accounts hold right now.
-     * @param {Object[]} balances - [{ account, wanted }], with `account` from buildExpenseMonth
-     */
-    const setBalances = async (balances) => {
-        try {
-            await Promise.all(
-                balances.map(({ account, wanted }) =>
-                    expenseService.updateAccount(account.id, { openingBalance: openingFor(account, wanted) }),
-                ),
-            );
-        } finally {
-            // Whatever was saved shows, even if one of them failed
-            retry();
-        }
+    const saveAccount = async (account, name, wanted) => {
+        const result = account
+            ? await expenseService.updateAccount(account.id, {
+                  name,
+                  ...(wanted !== account.balance && { openingBalance: openingFor(account, wanted) }),
+              })
+            : await expenseService.createBank({ name, openingBalance: wanted });
+        retry();
+        return result.account._id;
     };
 
     // ── The month as a file ──
 
     const exportMonth = async () => {
         try {
-            const file = await expenseService.exportMonth(month);
+            const file = await expenseService.exportMonth(month, accountId);
             const url = URL.createObjectURL(new Blob([file], { type: "text/csv;charset=utf-8;" }));
             const link = document.createElement("a");
 
@@ -412,7 +407,7 @@ const useExpenses = (month, { onShowMonth } = {}) => {
         paySubscription,
         saveLimit,
         removeLimit,
-        setBalances,
+        saveAccount,
         exportMonth,
     };
 };

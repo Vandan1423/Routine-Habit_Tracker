@@ -16,9 +16,9 @@ const call = async (request, fallback) => {
 const NOT_SAVED = "It couldn’t be saved.";
 
 // One page of a month's transactions, newest first. Page 0 is the latest of them.
-const readPage = (month, page) =>
+const readPage = (month, page, accountId) =>
     call(
-        () => api.get("/expenses/transactions", { params: { month, limit: PAGE_SIZE, offset: page * PAGE_SIZE } }),
+        () => api.get("/expenses/transactions", { params: { month, accountId, limit: PAGE_SIZE, offset: page * PAGE_SIZE } }),
         "Failed to fetch the transactions.",
     );
 
@@ -28,10 +28,10 @@ const expenseService = {
      * @param {Number} pages - how many pages of the transactions to read
      * @returns {Object} - summary; transactions: the ones read; total: how many the month has in all
      */
-    getMonth: async (month, pages = 1) => {
+    getMonth: async (month, pages = 1, accountId) => {
         const [summary, ...lists] = await Promise.all([
-            call(() => api.get("/expenses/summary", { params: { month } }), "Failed to fetch the month."),
-            ...Array.from({ length: pages }, (_, page) => readPage(month, page)),
+            call(() => api.get("/expenses/summary", { params: { month, accountId } }), "Failed to fetch the month."),
+            ...Array.from({ length: pages }, (_, page) => readPage(month, page, accountId)),
         ]);
 
         return {
@@ -43,6 +43,8 @@ const expenseService = {
 
     // The page after the ones already read: { transactions, total }
     getTransactions: readPage,
+
+    createBank: (data) => call(() => api.post("/expenses/accounts", data), NOT_SAVED),
 
     // name and openingBalance are what can be changed
     updateAccount: (id, data) => call(() => api.put(`/expenses/accounts/${id}`, data), NOT_SAVED),
@@ -62,8 +64,8 @@ const expenseService = {
     saveBudget: (data) => call(() => write("post", "/expenses/budgets", data, { again: true }), NOT_SAVED),
 
     // One month's transactions as a spreadsheet file
-    exportMonth: (month) =>
-        call(() => api.get("/expenses/export", { params: { month }, responseType: "blob" }), "The export failed."),
+    exportMonth: (month, accountId) =>
+        call(() => api.get("/expenses/export", { params: { month, accountId }, responseType: "blob" }), "The export failed."),
 };
 
 export default expenseService;

@@ -51,6 +51,8 @@
 
 .todos {
     composes: block from "../../components/day/DayBlock.module.css";
+    margin-top: 0;
+    grid-column: 1 / -1;
 }
 
 /* The heading's own rules there are written for a heading inside a block, which this is too */
@@ -90,4 +92,10 @@
     .state {
         margin-top: var(--s-8);
     }
+}
+
+.todos .showTasks {
+    min-height: var(--hit);
+    color: var(--ink);
+    font-weight: var(--fw-semibold);
 }

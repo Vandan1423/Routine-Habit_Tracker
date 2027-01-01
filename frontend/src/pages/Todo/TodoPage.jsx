@@ -8,7 +8,7 @@ import { listPath, TODO_PATH } from "./todoPaths";
 import { DayLayout } from "../../components/day";
 import Page from "../../components/shell/Page";
 import { TodoAdd, TodoPlanDialog, TodoRow } from "../../components/todo";
-import { Button, ErrorState, IconButton, Menu, SectionHeader } from "../../components/ui";
+import { Button, ErrorState, IconButton, Menu, ProgressBar, SectionHeader } from "../../components/ui";
 import useListKeys, { focusRow } from "../../hooks/useListKeys";
 import useToday from "../../hooks/useToday";
 import useTodos from "../../hooks/useTodos";
@@ -165,6 +165,12 @@ const TodoPage = () => {
                         </div>
                     )}
                 </header>
+                {layout.total > 0 && (
+                    <div className={styles.progress} aria-label={`${layout.done.length} of ${layout.total} complete`}>
+                        <ProgressBar size="md" value={layout.done.length} max={layout.total} />
+                        <b>{Math.round(100 * layout.done.length / layout.total)}%</b>
+                    </div>
+                )}
                 <div className={styles.above}>{picker("row")}</div>
 
                 {/* Keyed by the list: another list is another set of rows, not rows coming and going */}
@@ -181,8 +187,7 @@ const TodoPage = () => {
 
                     {layout.total === 0 && (
                         <p className={styles.empty}>
-                            Write down the first thing, then press Enter or Add. A to-do has no time
-                            and no XP. It waits here until it is done.
+                            Press Enter or tap Add to save your first to-do.
                         </p>
                     )}
 

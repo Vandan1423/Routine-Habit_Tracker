@@ -75,6 +75,8 @@ export const updateAccountSchema = Joi.object({
     .min(1)
     .messages(NOTHING_TO_UPDATE);
 
+export const createBankSchema = updateAccountSchema.fork(["name"], (field) => field.required());
+
 export const upsertBudgetSchema = Joi.object({
     category: Joi.string().trim().min(1).max(60).required(),
     monthlyLimit: Joi.number().min(0).max(MAX_AMOUNT).required(),
@@ -88,6 +90,7 @@ export const placesQuerySchema = Joi.object({
 
 // One month, for the summary, the list of transactions and the export. Left out, it is the month today is in.
 export const monthQuerySchema = Joi.object({
+    accountId: objectId,
     month: Joi.string()
         .pattern(/^\d{4}-(0[1-9]|1[0-2])$/)
         .messages({

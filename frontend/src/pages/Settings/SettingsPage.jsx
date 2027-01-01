@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import DeleteAccountDialog from "./DeleteAccountDialog";
 import PasswordDialog from "./PasswordDialog";
 import { DayLayout } from "../../components/day";
+import LevelIndicator from "../../components/shell/LevelIndicator";
 import Page from "../../components/shell/Page";
 import TrashDays from "../../components/trash/TrashDays";
 import {
@@ -342,8 +343,8 @@ const ClaudeRows = () => {
  * is counted in, and the ways out of it (signing out, here or everywhere, and deleting it).
  * Appearance is kept by this browser; everything else is the account's and is changed on the server.
  */
-const SettingsPage = () => {
-    const { user, logout, logoutAll, authLoading, refreshUser } = useAuth();
+const SettingsPage = ({ profile = false }) => {
+    const { user, levelInfo, levelLoaded, logout, logoutAll, authLoading, refreshUser } = useAuth();
     const { theme, setTheme, motion, reducedMotion, setMotion } = useAppearance();
     const { openShortcuts } = useCommands();
 
@@ -367,116 +368,124 @@ const SettingsPage = () => {
             <DayLayout>
                 <header className={styles.header}>
                     <div className={styles.text}>
-                        <p className={styles.eyebrow}>{user?.email ?? " "}</p>
-                        <h1 className={styles.title}>Settings</h1>
+                        <p className={styles.eyebrow}>{user?.name}</p>
+                        <h1 className={styles.title}>{profile ? "Profile" : "Settings"}</h1>
                     </div>
                 </header>
 
-                <Section title="Appearance">
-                    <Row name="Theme" note="Kept on this device." stack>
-                        <SegmentedControl
-                            label="Theme"
-                            options={THEME_OPTIONS}
-                            value={theme}
-                            onChange={setTheme}
-                        />
-                    </Row>
-                    <Row
-                        name="Reduce motion"
-                        note={
-                            deviceReduces
-                                ? "This device already asks for less motion, so the app keeps still."
-                                : "Changes land at once instead of moving into place."
-                        }
-                    >
-                        <Switch
-                            aria-label="Reduce motion"
-                            checked={reducedMotion}
-                            disabled={deviceReduces}
-                            onChange={(event) => setMotion(event.target.checked ? "reduce" : "system")}
-                        />
-                    </Row>
-                </Section>
+                {profile ? (
+                    <>
+                        <Section title="Personal details">
+                            <LevelIndicator flush loading={!levelLoaded} level={levelInfo.level}
+                                currentXp={levelInfo.currentXp} xpForNext={levelInfo.xpForNext} />
+                            <NameRow />
+                            <Row name="Email" note="You sign in with this address. It can’t be changed here." stack>
+                                <span className={styles.value}>{user?.email}</span>
+                            </Row>
+                        </Section>
 
-                <Section title="Profile">
-                    <NameRow />
-                    <Row name="Email" note="You sign in with this address. It can’t be changed here." stack>
-                        <span className={styles.value}>{user?.email}</span>
-                    </Row>
-                </Section>
+                        <Section title="Account">
+                            <Row name="Password" note="Changing it signs out your other devices and disconnects Claude." stack>
+                                <Button onClick={() => setChangingPassword(true)}>Change password</Button>
+                            </Row>
+                            <Row name="Sign out" note="Of this device only." stack>
+                                <Button icon="sign-out" loading={authLoading && !leavingAll} onClick={() => logout()}>
+                                    Sign out
+                                </Button>
+                            </Row>
+                            <Row
+                                name="Sign out everywhere"
+                                note="Ends every session on every device, this one included, and disconnects Claude."
+                                stack
+                            >
+                                <Button onClick={() => setLeavingAll(true)}>Sign out everywhere</Button>
+                            </Row>
+                            <Row
+                                name="Delete account"
+                                note="Erases your routines, habits, to-dos, goals, history and expenses for good. This does not go to Trash."
+                                stack
+                            >
+                                <Button variant="danger" onClick={() => setDeleting(true)}>
+                                    Delete account
+                                </Button>
+                            </Row>
+                        </Section>
+                    </>
+                ) : (
+                    <>
+                        <Section title="Appearance">
+                            <Row name="Theme" note="Kept on this device." stack>
+                                <SegmentedControl
+                                    label="Theme"
+                                    options={THEME_OPTIONS}
+                                    value={theme}
+                                    onChange={setTheme}
+                                />
+                            </Row>
+                            <Row
+                                name="Reduce motion"
+                                note={
+                                    deviceReduces
+                                        ? "This device already asks for less motion, so the app keeps still."
+                                        : "Changes land at once instead of moving into place."
+                                }
+                            >
+                                <Switch
+                                    aria-label="Reduce motion"
+                                    checked={reducedMotion}
+                                    disabled={deviceReduces}
+                                    onChange={(event) => setMotion(event.target.checked ? "reduce" : "system")}
+                                />
+                            </Row>
+                        </Section>
 
-                <Section title="Reminders">
-                    <ReminderRows />
-                </Section>
+                        <Section title="Reminders">
+                            <ReminderRows />
+                        </Section>
 
-                <Section title="Your day">
-                    <Row name="Time zone" note={zone.note} stack>
-                        <span className={styles.value}>
-                            {zone.zone}
-                            {zone.offset && <span className={styles.aside}>{zone.offset}</span>}
-                        </span>
-                    </Row>
-                </Section>
+                        <Section title="Your day">
+                            <Row name="Time zone" note={zone.note} stack>
+                                <span className={styles.value}>
+                                    {zone.zone}
+                                    {zone.offset && <span className={styles.aside}>{zone.offset}</span>}
+                                </span>
+                            </Row>
+                        </Section>
 
-                <Section title="Trash">
-                    <Row name="Keep deleted things for" note={TRASH_DAYS_NOTE} stack>
-                        <TrashDays />
-                    </Row>
-                    <Row name="What is in it" note="Everything you have deleted, until its time runs out." stack>
-                        <Button as={Link} to={TRASH_PATH}>
-                            Open Trash
-                        </Button>
-                    </Row>
-                </Section>
+                        <Section title="Trash">
+                            <Row name="Keep deleted things for" note={TRASH_DAYS_NOTE} stack>
+                                <TrashDays />
+                            </Row>
+                            <Row name="What is in it" note="Everything you have deleted, until its time runs out." stack>
+                                <Button as={Link} to={TRASH_PATH}>
+                                    Open Trash
+                                </Button>
+                            </Row>
+                        </Section>
 
-                <Section title="Claude">
-                    <ClaudeRows />
-                </Section>
+                        <Section title="Claude">
+                            <ClaudeRows />
+                        </Section>
 
-                {/* Left out on a device with no keys to press (see Kbd) */}
-                <Section title="Keyboard" className={styles.keyboard}>
-                    <Row
-                        name="Shortcuts"
-                        note={
-                            <>
-                                Most of the app works without a mouse. <Kbd keys={KEYS.menu} /> opens
-                                the command menu from any screen.
-                            </>
-                        }
-                        stack
-                    >
-                        <Button trailing={<Kbd keys={KEYS.help} />} onClick={openShortcuts}>
-                            Show shortcuts
-                        </Button>
-                    </Row>
-                </Section>
-
-                <Section title="Account">
-                    <Row name="Password" note="Changing it signs out your other devices and disconnects Claude." stack>
-                        <Button onClick={() => setChangingPassword(true)}>Change password</Button>
-                    </Row>
-                    <Row name="Sign out" note="Of this device only." stack>
-                        <Button icon="sign-out" loading={authLoading && !leavingAll} onClick={() => logout()}>
-                            Sign out
-                        </Button>
-                    </Row>
-                    <Row
-                        name="Sign out everywhere"
-                        note="Ends every session on every device, this one included, and disconnects Claude."
-                        stack
-                    >
-                        <Button onClick={() => setLeavingAll(true)}>Sign out everywhere</Button>
-                    </Row>
-                    <Row
-                        name="Delete account"
-                        note="Erases your routines, habits, to-dos, goals, history and expenses for good. This does not go to Trash."
-                        stack
-                    >
-                        <Button variant="danger" onClick={() => setDeleting(true)}>
-                            Delete account
-                        </Button>
-                    </Row>
-                </Section>
+                        {/* Left out on a device with no keys to press (see Kbd) */}
+                        <Section title="Keyboard" className={styles.keyboard}>
+                            <Row
+                                name="Shortcuts"
+                                note={
+                                    <>
+                                        Most of the app works without a mouse. <Kbd keys={KEYS.menu} /> opens
+                                        the command menu from any screen.
+                                    </>
+                                }
+                                stack
+                            >
+                                <Button trailing={<Kbd keys={KEYS.help} />} onClick={openShortcuts}>
+                                    Show shortcuts
+                                </Button>
+                            </Row>
+                        </Section>
+                    </>
+                )}
 
                 <p className={styles.foot}>
                     <Link to="/privacy">What the app keeps about you, and why</Link>

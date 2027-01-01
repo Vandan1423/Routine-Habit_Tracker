@@ -3,6 +3,14 @@
 // To add one, draw it the same way and give it a name here.
 export const ICONS = {
     // Navigation
+    dashboard: (
+        <>
+            <rect x="2.5" y="2.5" width="6" height="6" rx="1.5" />
+            <rect x="11.5" y="2.5" width="6" height="6" rx="1.5" />
+            <rect x="2.5" y="11.5" width="6" height="6" rx="1.5" />
+            <rect x="11.5" y="11.5" width="6" height="6" rx="1.5" />
+        </>
+    ),
     today: <path d="M2.5 14.5h15M5.5 14.5a4.5 4.5 0 0 1 9 0M10 5v2M4.3 8.3l1.4 1.4M15.7 8.3l-1.4 1.4" />,
     plan: (
         <>

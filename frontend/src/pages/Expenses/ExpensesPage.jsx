@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
+import BalanceCard from "./BalanceCard";
 import BalancesDialog from "./BalancesDialog";
 import ExpensesSkeleton, { ChartSkeleton } from "./ExpensesSkeleton";
 import { EXPENSES_PATH, expensesPath } from "./expensePaths";
@@ -15,10 +16,7 @@ import { DayLayout } from "../../components/day";
 import Page from "../../components/shell/Page";
 import {
     Button,
-    EmptyState,
     ErrorState,
-    Fact,
-    Facts,
     IconButton,
     ProgressBar,
     SectionHeader,
@@ -27,20 +25,15 @@ import {
 import useHotkeys from "../../hooks/useHotkeys";
 import useLastValue from "../../hooks/useLastValue";
 import useListKeys, { focusRow } from "../../hooks/useListKeys";
-import useMediaQuery from "../../hooks/useMediaQuery";
 import useToday from "../../hooks/useToday";
 import { cx } from "../../lib/cx";
 import { addMonths, formatMonth, isMonth, localDay, monthOf } from "../../lib/dates";
 import { monthBounds } from "../../lib/expenses";
 import {
-    balanceWords,
     categoryLabel,
     ledgerDayWords,
     limitSpoken,
     limitWords,
-    monthLabel,
-    monthWords,
-    NOTHING_LOGGED,
     nothingInMonth,
     subscribedWords,
 } from "../../lib/expenseWords";
@@ -68,19 +61,20 @@ const LATEST_DAYS = 3;
 // A chart with the arrow keys of its own: while one is focused, the arrows are not the page's to use
 const inPicture = () => Boolean(document.activeElement?.closest?.(".recharts-wrapper"));
 
-/**
- * Expenses: one month of the account's money. What was spent, in a sentence; six months as a line;
- * the latest of the ledger; where the month went; how any limits stand; and what is paid again and again.
- * Beside it, what the accounts hold. The address holds the month ("/expenses/2026-09"), or nothing for
- * the one today is in. The figures are the server's (lib/expenses.js lays them out); the words are in
- * lib/expenseWords.js.
- */
+const VIEWS = [
+    ["activity", "Activity"],
+    ["breakdown", "Breakdown"],
+    ["subscriptions", "Recurring"],
+    ["limits", "Limits"],
+];
+
 const ExpensesPage = () => {
     const { month: asked } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const { date } = useToday();
-    const isPhone = useMediaQuery("(max-width: 699.98px)"); // bp: phone
+    const [accountId, setAccountId] = useState();
+    const [view, setView] = useState("activity");
 
     const valid = asked === undefined || isMonth(asked);
     const deviceMonth = monthOf(date ?? localDay());
@@ -89,10 +83,9 @@ const ExpensesPage = () => {
     const showMonth = (next, currentMonth = deviceMonth) =>
         navigate(expensesPath(next, currentMonth), { replace: true });
 
-    const expenses = useExpenses(month, { onShowMonth: showMonth });
+    const expenses = useExpenses(month, { onShowMonth: showMonth, accountId });
     const { model, status } = expenses;
-    // The accounts and how far the months reach are the same whichever month is on show:
-    // what was last known stays in place while another month is on its way
+    // Keep the editors mounted while a new selection loads.
     const known = useLastValue(model);
 
     const [editing, setEditing] = useState(null);
@@ -147,37 +140,19 @@ const ExpensesPage = () => {
                 return true;
             },
         },
-        Boolean(model) && model.entries.length > 0,
+        view === "activity" && Boolean(model) && model.entries.length > 0,
     );
 
     if (!valid) return <Navigate to={EXPENSES_PATH} replace />;
 
-    // Nothing has ever been logged, and nothing is set up: the screen says what it is for instead
-    const untouched = Boolean(model?.untouched) && model.subscriptions.length === 0 && model.limits.length === 0;
-
     const header = (
         <header className={styles.header}>
-            <div className={styles.text}>
-                <p className={styles.eyebrow}>{known ? balanceWords(known) : " "}</p>
-                <h1 className={styles.title}>Expenses</h1>
-            </div>
-            {/* With nothing logged, the page below offers the way to begin itself */}
-            {known &&
-                !untouched &&
-                (isPhone ? (
-                    <IconButton
-                        icon="plus"
-                        label="New expense"
-                        variant="secondary"
-                        onClick={() => setEditing({ type: "expense" })}
-                    />
-                ) : (
-                    <Tooltip label="New expense" shortcut={KEYS.newExpense}>
-                        <Button variant="ghost" icon="plus" onClick={() => setEditing({ type: "expense" })}>
-                            New
-                        </Button>
-                    </Tooltip>
-                ))}
+            <h1 className={styles.title}>Expenses</h1>
+            <Tooltip label="New expense" shortcut={KEYS.newExpense}>
+                <Button variant="primary" icon="plus" disabled={!model} onClick={() => setEditing({ type: "expense" })}>
+                    Add expense
+                </Button>
+            </Tooltip>
         </header>
     );
 
@@ -212,46 +187,20 @@ const ExpensesPage = () => {
         </nav>
     );
 
-    const aside = known && (
-        <>
-            <section>
-                <h2 className={styles.heading}>Accounts</h2>
-                <Facts>
-                    {known.accounts.map((account) => (
-                        <Fact key={account.id} label={account.name}>
-                            {formatMoney(account.balance, known.currency)}
-                        </Fact>
-                    ))}
-                </Facts>
-                <Button variant="ghost" size="sm" className={styles.under} onClick={() => setBalancing(true)}>
-                    Set balances
-                </Button>
-            </section>
-            {model && (model.spent > 0 || model.income > 0) && (
-                <section>
-                    <h2 className={styles.heading}>{monthLabel(model.month, today)}</h2>
-                    <Facts>
-                        <Fact label="Spent">{formatMoney(model.spent, model.currency)}</Fact>
-                        {model.income > 0 && <Fact label="Came in">{formatMoney(model.income, model.currency)}</Fact>}
-                    </Facts>
-                </section>
-            )}
-            {model && model.places.length > 0 && (
-                <section>
-                    <h2 className={styles.heading}>Where it was spent</h2>
-                    <Suspense fallback={<ChartSkeleton height={RING_HEIGHT} />}>
-                        <PlacesChart places={model.places} currency={model.currency} />
-                    </Suspense>
-                </section>
-            )}
-        </>
-    );
+    // The first account is the default in new entries. Existing entries keep their own account.
+    const editorAccounts = known?.selected
+        ? [known.selected, ...known.accounts.filter((entry) => entry.id !== known.selected.id)]
+        : known?.accounts;
+    const choose = (id) => {
+        setAccountId(id);
+        setUnfolded(null);
+    };
 
     const forms = known && (
         <>
             <TransactionEditor
                 request={editing}
-                accounts={known.accounts}
+                accounts={editorAccounts}
                 today={today}
                 currency={known.currency}
                 places={known.suggestedPlaces}
@@ -261,7 +210,7 @@ const ExpensesPage = () => {
             />
             <SubscriptionEditor
                 request={subscribing}
-                accounts={known.accounts}
+                accounts={editorAccounts}
                 today={today}
                 currency={known.currency}
                 onSave={expenses.saveSubscription}
@@ -280,8 +229,12 @@ const ExpensesPage = () => {
                 open={balancing}
                 accounts={known.accounts}
                 currency={known.currency}
-                onSave={expenses.setBalances}
-                onClose={() => setBalancing(false)}
+                selected={known.selected}
+                onSave={expenses.saveAccount}
+                onClose={(id) => {
+                    setBalancing(false);
+                    if (id) choose(id);
+                }}
             />
         </>
     );
@@ -293,6 +246,7 @@ const ExpensesPage = () => {
                     {header}
                     {months}
                     <ErrorState className={styles.state} title="Expenses didn’t load" onRetry={expenses.retry} />
+                    {accountId && <Button onClick={() => choose(undefined)}>All accounts</Button>}
                 </DayLayout>
             </Page>
         );
@@ -304,7 +258,7 @@ const ExpensesPage = () => {
                 <p className="visually-hidden" role="status">
                     Loading expenses
                 </p>
-                <DayLayout aside={aside}>
+                <DayLayout>
                     {header}
                     {months}
                     <ExpensesSkeleton chartHeight={MONTHS_HEIGHT} />
@@ -316,32 +270,6 @@ const ExpensesPage = () => {
 
     const { currency } = model;
 
-    if (untouched) {
-        return (
-            <Page>
-                <DayLayout>
-                    {header}
-                    <EmptyState
-                        className={styles.state}
-                        title={NOTHING_LOGGED.title}
-                        actions={
-                            <>
-                                <Button variant="primary" onClick={() => setEditing({ type: "expense" })}>
-                                    Add an expense
-                                </Button>
-                                <Button onClick={() => setBalancing(true)}>Set your balances</Button>
-                            </>
-                        }
-                    >
-                        {NOTHING_LOGGED.body}
-                    </EmptyState>
-                </DayLayout>
-                {forms}
-            </Page>
-        );
-    }
-
-    const words = monthWords(model);
     const whole = unfolded === month;
     const shownDays = whole ? model.days : model.days.slice(0, LATEST_DAYS);
     // Lines of the month not on show: folded away, or not read yet (they come a page at a time)
@@ -350,175 +278,210 @@ const ExpensesPage = () => {
 
     return (
         <Page>
-            <DayLayout aside={aside}>
+            <div className={styles.workspace}>
                 {header}
                 {months}
+                <div className={styles.overview}>
+                    <BalanceCard model={model} onSelect={choose} onManage={() => setBalancing(true)} />
+                    {hasSeries && (
+                        <section className={styles.trend} aria-label="Six months of spending">
+                            <h2>Spending trend</h2>
+                            <div className={styles.picture}>
+                                <Suspense fallback={<ChartSkeleton height={MONTHS_HEIGHT} />}>
+                                    <MonthsChart
+                                        series={model.series}
+                                        currency={currency}
+                                        onSelect={(next) => {
+                                            const { first, last } = monthBounds(model);
+                                            if (next >= first && next <= last) showMonth(next, currentMonth);
+                                        }}
+                                    />
+                                </Suspense>
+                            </div>
+                        </section>
+                    )}
+                </div>
 
-                <p className={styles.summary}>
-                    <b>{words.lead}</b> {words.rest}
-                </p>
+                <div className={styles.views} role="group" aria-label="Expense views">
+                    {VIEWS.map(([key, label]) => (
+                        <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>
+                            {label}
+                            {key === "subscriptions" && model.due.length > 0 && (
+                                <span className={styles.due} aria-label={`${model.due.length} due`}>{model.due.length}</span>
+                            )}
+                        </button>
+                    ))}
+                </div>
 
-                {hasSeries && (
-                    <section className={styles.section} aria-label="Six months">
-                        <SectionHeader className={styles.head} title="Six months" />
-                        <div className={styles.picture}>
-                            <Suspense fallback={<ChartSkeleton height={MONTHS_HEIGHT} />}>
-                                <MonthsChart
-                                    series={model.series}
-                                    currency={currency}
-                                    onSelect={(next) => {
-                                        const { first, last } = monthBounds(model);
-                                        if (next >= first && next <= last) showMonth(next, currentMonth);
-                                    }}
-                                />
-                            </Suspense>
-                        </div>
+                {view === "activity" && (
+                    <section className={styles.section} aria-label="Transactions">
+                        <SectionHeader
+                            className={styles.head}
+                            title="Transactions"
+                            meta={model.count > 0 ? String(model.count) : undefined}
+                            actions={
+                                model.entries.length > 0 && (
+                                    <Button variant="ghost" size="sm" onClick={expenses.exportMonth}>
+                                        Export
+                                    </Button>
+                                )
+                            }
+                        />
+                        {model.entries.length === 0 ? (
+                            <p className={styles.caption}>
+                                {model.current ? "Nothing logged yet this month." : nothingInMonth(month, today)}
+                            </p>
+                        ) : (
+                            // Keyed by what is on show: another month, or the whole of this one, is another
+                            // ledger, not lines coming and going
+                            <div key={`${accountId}:${month}:${whole}`}>
+                                <AnimatePresence initial={false}>
+                                    {shownDays.map((day) => (
+                                        <TransactionDay
+                                            key={day.date}
+                                            day={day}
+                                            today={today}
+                                            currency={currency}
+                                            onEdit={(transaction) => setEditing({ transaction })}
+                                            onDelete={expenses.removeTransaction}
+                                        />
+                                    ))}
+                                </AnimatePresence>
+                                {hiddenLines > 0 && (
+                                    <div className={styles.more}>
+                                        {whole ? (
+                                            // Everything read is on show: the rest of a long month is read on request
+                                            <Button
+                                                size="sm"
+                                                loading={expenses.readingEarlier}
+                                                onClick={expenses.showEarlier}
+                                            >
+                                                Show earlier
+                                            </Button>
+                                        ) : (
+                                            <Button size="sm" onClick={() => setUnfolded(month)}>
+                                                Show the whole month
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </section>
                 )}
 
-                <section className={styles.section} aria-label="Transactions">
-                    <SectionHeader
-                        className={styles.head}
-                        title="Transactions"
-                        meta={model.count > 0 ? String(model.count) : undefined}
-                        actions={
-                            model.entries.length > 0 && (
-                                <Button variant="ghost" size="sm" onClick={expenses.exportMonth}>
-                                    Export
+                {view === "breakdown" && (
+                    <div className={styles.breakdown}>
+                        {model.categories.length > 0 && (
+                            <section className={styles.section} aria-label="By category">
+                                <SectionHeader className={styles.head} title="By category" />
+                                <div className={styles.picture}>
+                                    <Suspense fallback={<ChartSkeleton height={model.categories.length * CATEGORY_ROW} />}>
+                                        <CategoryChart categories={model.categories} currency={currency} />
+                                    </Suspense>
+                                </div>
+                            </section>
+                        )}
+                        {model.places.length > 0 && (
+                            <section className={styles.section} aria-label="By place">
+                                <SectionHeader className={styles.head} title="By place" />
+                                <div className={styles.picture}>
+                                    <Suspense fallback={<ChartSkeleton height={RING_HEIGHT} />}>
+                                        <PlacesChart places={model.places} currency={currency} />
+                                    </Suspense>
+                                </div>
+                            </section>
+                        )}
+                        {!model.categories.length && <p className={styles.caption}>No spending in {formatMonth(month)}.</p>}
+                    </div>
+                )}
+
+                {view === "limits" && accountId && (
+                    <div className={styles.allLimits}>
+                        <p>Category limits cover all accounts.</p>
+                        <Button onClick={() => choose(undefined)}>View all accounts</Button>
+                    </div>
+                )}
+                {view === "limits" && !accountId && (
+                    <section className={styles.section} aria-label="Limits">
+                        <SectionHeader
+                            className={styles.head}
+                            title="Limits"
+                            actions={
+                                model.unlimited.length > 0 && (
+                                    <Button variant="ghost" size="sm" icon="plus" onClick={() => setLimiting({})}>
+                                        Set a limit
+                                    </Button>
+                                )
+                            }
+                        />
+                        {model.limits.length === 0 ? (
+                            <p className={styles.caption}>
+                                Set monthly category limits across all accounts.
+                            </p>
+                        ) : (
+                            <ul className={styles.rows}>
+                                {model.limits.map((limit) => (
+                                    <li key={limit.category}>
+                                        <button
+                                            type="button"
+                                            className={cx(styles.limit, limit.status === "over" && styles.over)}
+                                            aria-label={`${limitSpoken(limit, currency)}. Edit.`}
+                                            onClick={() => setLimiting({ limit })}
+                                        >
+                                            <span className={styles.limitName}>{categoryLabel(limit.category)}</span>
+                                            <span className={styles.limitWords}>{limitWords(limit, currency)}</span>
+                                            <ProgressBar
+                                                className={styles.limitBar}
+                                                size="md"
+                                                value={limit.spent}
+                                                max={limit.limit || 1}
+                                            />
+                                            <span className={styles.limitFigures}>
+                                                {formatMoney(limit.spent, currency)} of {formatMoney(limit.limit, currency)}
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                )}
+
+                {view === "subscriptions" && (
+                    <section className={styles.section} aria-label="Subscriptions">
+                        <SectionHeader
+                            className={styles.head}
+                            title="Subscriptions"
+                            meta={subscribedWords(model) || undefined}
+                            actions={
+                                <Button variant="ghost" size="sm" icon="plus" onClick={() => setSubscribing({})}>
+                                    Add
                                 </Button>
-                            )
-                        }
-                    />
-                    {model.entries.length === 0 ? (
-                        <p className={styles.caption}>
-                            {model.current ? "Nothing logged yet this month." : nothingInMonth(month, today)}
-                        </p>
-                    ) : (
-                        // Keyed by what is on show: another month, or the whole of this one, is another
-                        // ledger, not lines coming and going
-                        <div key={`${month}:${whole}`}>
-                            <AnimatePresence initial={false}>
-                                {shownDays.map((day) => (
-                                    <TransactionDay
-                                        key={day.date}
-                                        day={day}
-                                        today={today}
+                            }
+                        />
+                        {model.subscriptions.length === 0 ? (
+                            <p className={styles.caption}>
+                                Add a recurring payment to track its next due date.
+                            </p>
+                        ) : (
+                            <ul className={styles.rows}>
+                                {model.subscriptions.map((subscription) => (
+                                    <SubscriptionRow
+                                        key={subscription.id}
+                                        subscription={subscription}
                                         currency={currency}
-                                        onEdit={(transaction) => setEditing({ transaction })}
-                                        onDelete={expenses.removeTransaction}
+                                        onPay={expenses.paySubscription}
+                                        onEdit={(source) => setSubscribing({ subscription: source })}
+                                        onRun={expenses.setSubscriptionRunning}
+                                        onDelete={expenses.removeSubscription}
                                     />
                                 ))}
-                            </AnimatePresence>
-                            {hiddenLines > 0 && (
-                                <div className={styles.more}>
-                                    {whole ? (
-                                        // Everything read is on show: the rest of a long month is read on request
-                                        <Button
-                                            size="sm"
-                                            loading={expenses.readingEarlier}
-                                            onClick={expenses.showEarlier}
-                                        >
-                                            Show earlier
-                                        </Button>
-                                    ) : (
-                                        <Button size="sm" onClick={() => setUnfolded(month)}>
-                                            Show the whole month
-                                        </Button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </section>
-
-                {model.categories.length > 0 && (
-                    <section className={styles.section} aria-label="Where it went">
-                        <SectionHeader className={styles.head} title="Where it went" />
-                        <div className={styles.picture}>
-                            <Suspense fallback={<ChartSkeleton height={model.categories.length * CATEGORY_ROW} />}>
-                                <CategoryChart categories={model.categories} currency={currency} />
-                            </Suspense>
-                        </div>
+                            </ul>
+                        )}
                     </section>
                 )}
-
-                <section className={styles.section} aria-label="Limits">
-                    <SectionHeader
-                        className={styles.head}
-                        title="Limits"
-                        actions={
-                            model.unlimited.length > 0 && (
-                                <Button variant="ghost" size="sm" icon="plus" onClick={() => setLimiting({})}>
-                                    Set a limit
-                                </Button>
-                            )
-                        }
-                    />
-                    {model.limits.length === 0 ? (
-                        <p className={styles.caption}>
-                            No limits are set. A limit is the most a category should take in one month.
-                        </p>
-                    ) : (
-                        <ul className={styles.rows}>
-                            {model.limits.map((limit) => (
-                                <li key={limit.category}>
-                                    <button
-                                        type="button"
-                                        className={cx(styles.limit, limit.status === "over" && styles.over)}
-                                        aria-label={`${limitSpoken(limit, currency)}. Edit.`}
-                                        onClick={() => setLimiting({ limit })}
-                                    >
-                                        <span className={styles.limitName}>{categoryLabel(limit.category)}</span>
-                                        <span className={styles.limitWords}>{limitWords(limit, currency)}</span>
-                                        <ProgressBar
-                                            className={styles.limitBar}
-                                            size="md"
-                                            value={limit.spent}
-                                            max={limit.limit || 1}
-                                        />
-                                        <span className={styles.limitFigures}>
-                                            {formatMoney(limit.spent, currency)} of {formatMoney(limit.limit, currency)}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-
-                <section className={styles.section} aria-label="Subscriptions">
-                    <SectionHeader
-                        className={styles.head}
-                        title="Subscriptions"
-                        meta={subscribedWords(model) || undefined}
-                        actions={
-                            <Button variant="ghost" size="sm" icon="plus" onClick={() => setSubscribing({})}>
-                                Add
-                            </Button>
-                        }
-                    />
-                    {model.subscriptions.length === 0 ? (
-                        <p className={styles.caption}>
-                            Nothing here yet. Add what you pay again and again, such as rent, to see when it
-                            next falls due.
-                        </p>
-                    ) : (
-                        <ul className={styles.rows}>
-                            {model.subscriptions.map((subscription) => (
-                                <SubscriptionRow
-                                    key={subscription.id}
-                                    subscription={subscription}
-                                    currency={currency}
-                                    onPay={expenses.paySubscription}
-                                    onEdit={(source) => setSubscribing({ subscription: source })}
-                                    onRun={expenses.setSubscriptionRunning}
-                                    onDelete={expenses.removeSubscription}
-                                />
-                            ))}
-                        </ul>
-                    )}
-                </section>
-            </DayLayout>
+            </div>
             {forms}
         </Page>
     );

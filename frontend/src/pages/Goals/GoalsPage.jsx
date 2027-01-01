@@ -247,16 +247,14 @@ const GoalsPage = () => {
                     {header}
                     <EmptyState
                         className={styles.state}
-                        title="What are the days for?"
+                        title="Set your first goal"
                         actions={
                             <Button variant="primary" onClick={() => setEditing({})}>
                                 Set a goal
                             </Button>
                         }
                     >
-                        A goal is something to reach: a distance, a language, a book finished. Give it
-                        milestones to tick off on the way, and link the routines and habits that carry
-                        it, so you can see how they are being kept. A goal earns no XP and costs none.
+                        Add milestones and link habits or routines to track your progress.
                     </EmptyState>
                 </DayLayout>
                 {editor}

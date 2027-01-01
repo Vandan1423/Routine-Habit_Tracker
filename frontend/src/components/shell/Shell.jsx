@@ -2,7 +2,8 @@ import { Suspense, useLayoutEffect } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import AppRefresh from "./AppRefresh";
 import ErrorBoundary from "./ErrorBoundary";
-import { destinationFor } from "./navigation";
+import SectionTabs from "./SectionTabs";
+import { destinationFor, mainFor } from "./navigation";
 import PageSkeleton from "./PageSkeleton";
 import Sidebar from "./Sidebar";
 import TabBar from "./TabBar";
@@ -29,7 +30,9 @@ const Shell = ({ title, children }) => {
     const { pathname } = useLocation();
     const navigationType = useNavigationType();
 
-    useDocumentTitle(title ?? destinationFor(pathname)?.label);
+    const main = mainFor(pathname);
+    const label = destinationFor(pathname)?.label;
+    useDocumentTitle(title ?? (main?.tabs ? `${label} · ${main.label}` : label));
 
     // A new screen starts at its top. Going back or forward leaves the scroll position to the browser.
     useLayoutEffect(() => {
@@ -50,6 +53,7 @@ const Shell = ({ title, children }) => {
             </a>
             {!isPhone && <Sidebar folded={folded} onFold={isDesktop ? toggleSidebar : undefined} />}
             <main id="main" className={styles.main} tabIndex={-1}>
+                {main?.tabs && <SectionTabs section={main} />}
                 <ErrorBoundary resetKey={pathname}>
                     {/* Keyed, so moving to another screen shows its loading state at once
                         instead of holding the old screen until the new one has downloaded */}

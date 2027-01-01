@@ -6,7 +6,6 @@ import PlanRow from "./PlanRow";
 import PlanSkeleton from "./PlanSkeleton";
 import PlanWeek from "./PlanWeek";
 import useReorder from "./useReorder";
-import { Link } from "react-router-dom";
 import { DayLayout } from "../../components/day";
 import { ItemEditor, NewItemMenu, PauseDialog } from "../../components/plan";
 import Page from "../../components/shell/Page";
@@ -24,7 +23,6 @@ import { addDays, localDay, weekdayOf } from "../../lib/dates";
 import { movedWords, planWords, retimedWords, weekStandingWords } from "../../lib/itemWords";
 import { buildDay } from "../../lib/day";
 import { buildPlan, findPlanItem, moveWithin, weekStanding } from "../../lib/plan";
-import { ARCHIVE_PATH } from "../../lib/places";
 import { KEYS } from "../../lib/shortcuts";
 import { fromMinutes, toMinutes } from "../../lib/time";
 import { toast } from "../../lib/toast";
@@ -236,14 +234,6 @@ const PlanPage = () => {
             <PauseDialog request={pausing} onClose={() => setPausing(null)} />
         </>
     );
-    // Where retired things are kept, said under the plan (and under nothing, when nothing is planned)
-    const archiveNote = (
-        <p className={styles.archiveNote}>
-            Routines and habits you retire are kept in <Link to={ARCHIVE_PATH}>Archive</Link>, with their
-            history, to bring back whenever you want them again.
-        </p>
-    );
-
     if (failed) {
         return (
             <Page>
@@ -286,7 +276,6 @@ const PlanPage = () => {
                         A routine has a time of day and the days it falls on. A habit is kept through
                         the day, with no set time. Each one you add shows up on Today when it is due.
                     </EmptyState>
-                    {archiveNote}
                 </DayLayout>
                 {editor}
             </Page>
@@ -337,7 +326,7 @@ const PlanPage = () => {
             <Page>
                 <div className={styles.wide}>
                     {header}
-                    {tally.length > 0 && <p className={styles.tally}>{tally.join(" ")}</p>}
+                    {tally.length > 0 && <p className={styles.tally}>{tally[0]}</p>}
                     <PlanCalendar
                         standing={standing}
                         marks={marks}
@@ -346,7 +335,6 @@ const PlanPage = () => {
                         onCreate={createAt}
                         onMove={retime}
                     />
-                    {archiveNote}
                 </div>
                 {editor}
             </Page>
@@ -422,7 +410,6 @@ const PlanPage = () => {
                     )}
                 </div>
 
-                {archiveNote}
 
                 <p className="visually-hidden" aria-live="polite">
                     {said}

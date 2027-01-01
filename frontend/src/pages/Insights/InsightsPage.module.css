@@ -305,3 +305,13 @@
         gap: var(--s-2);
     }
 }
+
+.header + .switcher {
+    display: grid;
+    margin-top: var(--s-4);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.switcher label > span { white-space: normal; text-align: center; }
+.switcher + .summary { margin-top: var(--s-4); }
+.weekRow, .monthRow { --accent: var(--data); }

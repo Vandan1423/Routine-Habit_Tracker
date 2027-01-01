@@ -16,7 +16,7 @@ const AccountField = ({ label, accounts, value, onChange, without, error }) => {
         .filter((account) => account.id !== without)
         .map((account) => ({ value: account.id, label: account.name }));
 
-    if (options.length > SIDE_BY_SIDE) {
+    if (options.length > SIDE_BY_SIDE || options.some((option) => option.label.length > 11)) {
         return <Select label={label} options={options} value={value} error={error} onChange={onChange} />;
     }
 

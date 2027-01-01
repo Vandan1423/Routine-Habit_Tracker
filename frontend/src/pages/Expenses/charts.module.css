@@ -33,7 +33,7 @@
 
 .line :global(.recharts-area-curve) {
     stroke: var(--accent);
-    stroke-width: 1.5;
+    stroke-width: 2;
 }
 
 .line :global(.recharts-area-area) {
@@ -44,13 +44,13 @@
 .dot {
     fill: var(--paper);
     stroke: var(--accent);
-    stroke-width: 1.5;
+    stroke-width: 2;
 }
 
 .dotShown {
     fill: var(--accent);
     stroke: var(--paper);
-    stroke-width: 1.5;
+    stroke-width: 2;
 }
 
 .dotActive {

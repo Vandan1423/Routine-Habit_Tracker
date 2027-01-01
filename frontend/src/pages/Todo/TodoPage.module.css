@@ -85,3 +85,14 @@
     line-height: var(--lh-body);
     text-wrap: pretty;
 }
+
+.progress {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--s-3);
+    --accent: var(--data);
+    margin-top: var(--s-3);
+    color: var(--data);
+    font-size: var(--fs-meta);
+}

@@ -149,7 +149,7 @@ const totalsByName = (rows) => {
  * @param {String} today - the user's own today, "YYYY-MM-DD"
  * @param {String} month - the month on show, "YYYY-MM". The month today is in unless another was asked for.
  */
-const readSummary = async (userId, today, month) => {
+const readSummary = async (userId, today, month, filter) => {
     const currentMonthKey = today.slice(0, 7);
     const previousMonthKey = shiftMonth(currentMonthKey, -1);
     const seriesMonths = Array.from({ length: 6 }, (_, index) => shiftMonth(month, index - 5));
@@ -159,7 +159,7 @@ const readSummary = async (userId, today, month) => {
     const [[ledger], [figures]] = await Promise.all([
         // One pass over the whole ledger: how far it reaches, and where it was spent
         ExpenseTransaction.aggregate([
-            { $match: { user: userId, ...KEPT } },
+            { $match: { user: userId, ...KEPT, ...filter } },
             {
                 $facet: {
                     // Months are written "YYYY-MM", so they sort as text
@@ -176,7 +176,7 @@ const readSummary = async (userId, today, month) => {
         ]),
         // The months the screen has figures for: the one on show with the five before it, this one and the last
         ExpenseTransaction.aggregate([
-            { $match: { user: userId, ...KEPT, monthKey: { $in: months } } },
+            { $match: { user: userId, ...KEPT, ...filter, monthKey: { $in: months } } },
             {
                 $facet: {
                     categories: [
@@ -286,6 +286,22 @@ const populated = (query) => query.populate("account", "name type").populate("tr
 // The newest day first, and within a day the one logged last
 const NEWEST_FIRST = { transactionDate: -1, createdAt: -1, _id: -1 };
 
+// Resolve the user's account once. Aggregation pipelines need an ObjectId, not a query string.
+// A transfer belongs in both ledgers, but never counts as spending or income.
+export const selectAccount = async (req, res, next) => {
+    const { accountId } = req.query;
+    req.ledgerFilter = {};
+    if (accountId) {
+        const account = await ExpenseAccount.exists({ _id: accountId, user: req.user._id });
+        if (!account) return res.status(404).json({ message: "Account not found" });
+        req.selectedAccount = account._id;
+        req.ledgerFilter = {
+            $or: [{ account: account._id }, { type: "transfer", transferToAccount: account._id }],
+        };
+    }
+    next();
+};
+
 export const getSummary = async (req, res, next) => {
     try {
         const userId = req.user._id;
@@ -293,10 +309,10 @@ export const getSummary = async (req, res, next) => {
         const today = getUserToday(req.user);
 
         const [summary, balances, recentTransactions, subscriptions, places, budgets] = await Promise.all([
-            readSummary(userId, today, req.query.month || today.slice(0, 7)),
+            readSummary(userId, today, req.query.month || today.slice(0, 7), req.ledgerFilter),
             readBalances(userId, accounts),
-            populated(ExpenseTransaction.find({ user: userId, ...KEPT })).sort(NEWEST_FIRST).limit(16),
-            ExpenseSubscription.find({ user: userId, ...KEPT }).sort({ isActive: -1, nextDueDate: 1 }),
+            populated(ExpenseTransaction.find({ user: userId, ...KEPT, ...req.ledgerFilter })).sort(NEWEST_FIRST).limit(16),
+            ExpenseSubscription.find({ user: userId, ...KEPT, ...(req.selectedAccount && { account: req.selectedAccount }) }).sort({ isActive: -1, nextDueDate: 1 }),
             KnownSpendPlace.find({ user: userId }).sort({ transactionCount: -1, lastVisitedAt: -1 }),
             ExpenseBudget.find({ user: userId, isActive: true }),
         ]);
@@ -304,6 +320,7 @@ export const getSummary = async (req, res, next) => {
         res.status(200).json({
             accounts: withBalances(accounts, balances),
             ...summary,
+            selectedAccountId: req.selectedAccount ?? null,
             recentTransactions,
             subscriptions,
             suggestedPlaces: places.map((place) => place.name).sort((a, b) => a.localeCompare(b)),
@@ -325,10 +342,35 @@ export const getAccounts = async (req, res, next) => {
     }
 };
 
+const nameInUse = (user, name, except) =>
+    ExpenseAccount.exists({
+        user,
+        ...(except && { _id: { $ne: except } }),
+        name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
+    });
+
+const duplicateAccount = (res) => res.status(409).json({ message: "Choose a different account name." });
+
+export const createBank = async (req, res) => {
+    const user = req.user._id;
+    const { name, openingBalance = 0 } = req.body;
+    const accounts = await ensureDefaultAccounts(user);
+    if (await nameInUse(user, name)) return duplicateAccount(res);
+
+    const account = await ExpenseAccount.create({
+        user, name, type: "bank", openingBalance,
+        currency: accounts[0].currency,
+        sortOrder: accounts.at(-1).sortOrder + 1,
+    });
+    res.status(201).json({ account: { ...account.toObject(), currentBalance: openingBalance } });
+};
+
 export const updateAccount = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { name, openingBalance } = req.body;
+
+        if (name && await nameInUse(req.user._id, name, id)) return duplicateAccount(res);
 
         const account = await ExpenseAccount.findOneAndUpdate(
             { _id: id, user: req.user._id },
@@ -348,7 +390,7 @@ export const updateAccount = async (req, res, next) => {
         res.status(200).json({
             account: {
                 ...account.toObject(),
-                currentBalance: balances.get(account._id.toString()) || Number(account.openingBalance || 0),
+                currentBalance: balances.get(account._id.toString()) ?? Number(account.openingBalance || 0),
             },
         });
     } catch (error) {
@@ -358,7 +400,7 @@ export const updateAccount = async (req, res, next) => {
 
 export const listTransactions = async (req, res, next) => {
     try {
-        const query = { user: req.user._id, ...KEPT };
+        const query = { user: req.user._id, ...KEPT, ...req.ledgerFilter };
 
         // One month of them when a month is asked for; all of them otherwise
         if (req.query.month) {
@@ -710,7 +752,7 @@ export const exportMonthlyCsv = async (req, res, next) => {
         const month = String(req.query.month || getUserMonthKey(req.user));
         // The whole month on purpose: a file of it is no use in pieces
         const transactions = await populated(
-            ExpenseTransaction.find({ user: req.user._id, monthKey: month, ...KEPT }),
+            ExpenseTransaction.find({ user: req.user._id, monthKey: month, ...KEPT, ...req.ledgerFilter }),
         ).sort(NEWEST_FIRST);
 
         const rows = [

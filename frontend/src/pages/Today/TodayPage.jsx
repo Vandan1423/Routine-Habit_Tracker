@@ -3,17 +3,16 @@ import { Link } from "react-router-dom";
 import AmountDialog from "./AmountDialog";
 import FirstDay from "./FirstDay";
 import RowMenu from "./RowMenu";
+import DaySnapshot from "./DaySnapshot";
 import TodayTodos from "./TodayTodos";
 import useDayFolds from "./useDayFolds";
 import {
     DayBlock,
     DayHeader,
     DayLayout,
-    DayProgress,
     DayRecap,
     DaySkeleton,
     DayTotal,
-    WeekAside,
 } from "../../components/day";
 import { ItemEditor, NewItemMenu, PauseDialog } from "../../components/plan";
 import Page from "../../components/shell/Page";
@@ -155,24 +154,14 @@ const TodayList = ({
     }, [day.sealed, ensureTomorrow]);
 
     return (
-        <DayLayout
-            aside={
-                <WeekAside
-                    date={date}
-                    summaries={week}
-                    today={{ total: day.total, done: day.done }}
-                    streak={streak}
-                />
-            }
-        >
+        <DayLayout aside={<TodayTodos now={now} />}>
             <DayHeader
                 eyebrow={greetingAt(now)}
                 title={formatDayTitle(date)}
                 action={<NewItemMenu onNew={onNew} />}
             />
+            <DaySnapshot date={date} day={day} week={week} streak={streak} message={message} />
             <DayRecap recap={recap} onDismiss={onDismissRecap} />
-            <DayProgress message={message} done={day.done} total={day.total} blocks={day.blocks} />
-            <TodayTodos now={now} />
             {day.blocks.map((block) => (
                 <DayBlock
                     key={block.id}
@@ -426,16 +415,10 @@ const TodayPage = () => {
         // An account with nothing in it yet is offered its first steps in the page itself, not from the corner
         return (
             <Page>
-                <DayLayout
-                    aside={
-                        fresh ? null : (
-                            <WeekAside date={date} summaries={week} today={{ total: 0, done: 0 }} streak={streak} />
-                        )
-                    }
-                >
+                <DayLayout aside={fresh ? null : <TodayTodos now={now} />}>
                     {header(!fresh && <NewItemMenu onNew={setEditing} />)}
+                    {!fresh && <DaySnapshot date={date} day={day} week={week} streak={streak} />}
                     <DayRecap recap={recap} onDismiss={dismissRecap} />
-                    {!fresh && <TodayTodos now={now} />}
                     {fresh ? (
                         <EmptyState
                             className={styles.state}

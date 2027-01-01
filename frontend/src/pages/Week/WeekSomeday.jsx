@@ -8,7 +8,7 @@ import { SOMEDAY_EMPTY } from "../../lib/weekWords";
 import styles from "./WeekBoard.module.css";
 
 // How many show before the rest wait behind "Show all"
-const SHOWN = 12;
+const SHOWN = 3;
 
 /**
  * Under the week: the to-dos on every list that have no day yet, ready to be carried onto one (or planned
